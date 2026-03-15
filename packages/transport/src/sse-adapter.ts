@@ -1,0 +1,82 @@
+/**
+ * SSE + HTTP transport adapter.
+ * Uses EventSource for server→client state updates and HTTP POST for client→server actions.
+ */
+
+import type {
+  ActionPayload,
+  StatePayload,
+  TransportAdapter,
+  TransportAdapterFactory,
+  UnsubscribeFn,
+} from "./adapter.ts";
+
+class SseTransportAdapter implements TransportAdapter {
+  private readonly baseUrl: string;
+  private eventSource: EventSource | null = null;
+  private readonly listeners = new Set<(state: StatePayload) => void>();
+  private sessionId: string | null = null;
+
+  constructor(baseUrl: string) {
+    this.baseUrl = baseUrl;
+  }
+
+  connect(sessionId: string): void {
+    this.disconnect();
+    this.sessionId = sessionId;
+
+    const url = `${this.baseUrl}/api/transport/sse?sessionId=${encodeURIComponent(sessionId)}`;
+    this.eventSource = new EventSource(url);
+
+    this.eventSource.addEventListener("state", (event) => {
+      const state = JSON.parse(event.data) as StatePayload;
+      for (const listener of this.listeners) {
+        listener(state);
+      }
+    });
+
+    this.eventSource.addEventListener("error", () => {
+      // EventSource auto-reconnects on error
+    });
+  }
+
+  disconnect(): void {
+    if (this.eventSource) {
+      this.eventSource.close();
+      this.eventSource = null;
+    }
+    this.sessionId = null;
+  }
+
+  async sendAction(action: ActionPayload): Promise<void> {
+    if (!this.sessionId) {
+      throw new Error(
+        "Transport not connected. Call connect() before sendAction()."
+      );
+    }
+
+    const response = await fetch(`${this.baseUrl}/api/transport/action`, {
+      body: JSON.stringify({ action, sessionId: this.sessionId }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Action failed (${response.status}): ${text}`);
+    }
+  }
+
+  subscribe(callback: (state: StatePayload) => void): UnsubscribeFn {
+    this.listeners.add(callback);
+    return () => {
+      this.listeners.delete(callback);
+    };
+  }
+}
+
+export const sseTransportFactory: TransportAdapterFactory = {
+  create(baseUrl: string): TransportAdapter {
+    return new SseTransportAdapter(baseUrl);
+  },
+};

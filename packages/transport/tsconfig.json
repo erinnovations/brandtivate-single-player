@@ -1,0 +1,10 @@
+{
+  "extends": "@brandtivate/config-typescript/tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "paths": {
+      "@brandtivate/transport/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}

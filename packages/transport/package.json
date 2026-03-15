@@ -1,0 +1,26 @@
+{
+  "name": "@brandtivate/transport",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./adapter": "./src/adapter.ts",
+    "./sse": "./src/sse-adapter.ts",
+    "./sse/handler": "./src/sse-handler.ts",
+    "./context": "./src/context.tsx"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.7",
+    "@brandtivate/config-typescript": "workspace:*",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.6",
+    "typescript": "^5.8.3"
+  },
+  "peerDependencies": {
+    "react": ">=19.0.0"
+  }
+}
