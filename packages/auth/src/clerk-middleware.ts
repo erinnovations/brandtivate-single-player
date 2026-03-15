@@ -7,6 +7,7 @@ const isPublicRoute = createRouteMatcher([
   "/play(.*)",
   "/api/play(.*)",
   "/api/webhooks(.*)",
+  "/api/stripe/webhook",
 ]);
 
 export const authMiddleware = clerkMiddleware(async (auth, request) => {
