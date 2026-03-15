@@ -68,12 +68,14 @@ function unwrapJsonSchema(node: JsonSchemaNode): JsonSchemaNode {
   return node;
 }
 
+const COLOR_NAME_PATTERN = /color$/i;
+
 /**
  * Detect the appropriate field type from a JSON Schema node.
  */
 export function detectFieldType(
   node: JsonSchemaNode,
-  _fieldName: string
+  fieldName: string
 ): FieldType {
   const unwrapped = unwrapJsonSchema(node);
 
@@ -91,6 +93,11 @@ export function detectFieldType(
       return "array";
     case "object":
       return "object";
+    case "string":
+      if (unwrapped.format === "color" || COLOR_NAME_PATTERN.test(fieldName)) {
+        return "color";
+      }
+      return "text";
     default:
       return "text";
   }
