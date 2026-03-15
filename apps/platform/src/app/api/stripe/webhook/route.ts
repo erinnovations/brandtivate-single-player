@@ -1,5 +1,7 @@
 import { addCredits } from "@brandtivate/credits/credits";
 import { connectDb } from "@brandtivate/db/connection";
+import { Organization } from "@brandtivate/db/schemas/organization";
+import type { Model } from "mongoose";
 import { type NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 
@@ -54,10 +56,23 @@ export async function POST(request: NextRequest) {
 
     await connectDb();
 
+    // Resolve Clerk org ID to MongoDB _id
+    // biome-ignore lint/suspicious/noExplicitAny: Mongoose model union type
+    const Org = Organization as Model<any>;
+    const org = await Org.findOne({ clerkOrgId: metadata.orgId })
+      .select("_id")
+      .lean();
+
+    if (!org) {
+      return NextResponse.json({ error: "Org not found" }, { status: 404 });
+    }
+
+    const mongoOrgId = String((org as { _id: { toString(): string } })._id);
+
     await addCredits({
       amount: credits,
       description: `Purchased ${credits} credits (${metadata.packId ?? "unknown"} pack)`,
-      orgId: metadata.orgId,
+      orgId: mongoOrgId,
       referenceId: session.id,
       type: "purchase",
     });
