@@ -289,7 +289,7 @@ export class WheelScene extends Phaser.Scene {
     this.spinTween = this.tweens.add({
       targets: { rotation: this.currentRotation },
       rotation: finalRotation,
-      duration: settings.spinDuration || 4000,
+      duration: (settings.spinDuration || 4) * 1000,
       ease: "Cubic.easeOut",
       onUpdate: (_tween, target: { rotation: number }) => {
         this.currentRotation = target.rotation;
@@ -318,7 +318,7 @@ export class WheelScene extends Phaser.Scene {
     }
 
     const { width, height } = this.scale;
-    const duration = settings.celebrationDuration || 2000;
+    const duration = (settings.celebrationDuration || 3) * 1000;
 
     if (type === "confetti") {
       this.createConfetti(width, height, duration);

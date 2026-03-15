@@ -25,19 +25,23 @@ export const settingsSchema = z.object({
     .number()
     .min(0.5)
     .max(10)
+    .default(3)
     .describe("How long the celebration animation plays (seconds)"),
   celebrationType: z
     .enum(["confetti", "glow", "bounce", "none"])
+    .default("confetti")
     .describe("Type of celebration animation on win"),
   queueTimeout: z
     .number()
     .min(10)
     .max(300)
+    .default(60)
     .describe("Seconds before skipping inactive player in BYOD queue"),
   spinDuration: z
     .number()
     .min(1)
     .max(15)
+    .default(4)
     .describe("Duration of the wheel spin animation (seconds)"),
 });
 
