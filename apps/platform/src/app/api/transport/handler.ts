@@ -48,6 +48,14 @@ async function handleAction(
 
 export const transportHandler = new SseTransportHandler(handleAction);
 
+// Auto-complete spins: broadcast updated state when server auto-completes
+gameSessionManager.onSpinAutoComplete = (sessionId) => {
+  const state = gameSessionManager.getState(sessionId);
+  if (state) {
+    transportHandler.broadcastState(sessionId, state);
+  }
+};
+
 // Start cleanup interval (check every 60 seconds)
 gameSessionManager.startCleanupInterval(60_000, (sessionIds) => {
   for (const sessionId of sessionIds) {
