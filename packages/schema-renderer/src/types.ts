@@ -17,6 +17,11 @@ export type FieldType =
 /**
  * Override rendering for a specific field path.
  */
+export interface SelectOption {
+  label: string;
+  value: string;
+}
+
 export interface FieldOverride {
   accept?: string;
   description?: string;
@@ -24,6 +29,7 @@ export interface FieldOverride {
   max?: number;
   min?: number;
   placeholder?: string;
+  selectOptions?: SelectOption[];
   step?: number;
   type?: FieldType;
 }
