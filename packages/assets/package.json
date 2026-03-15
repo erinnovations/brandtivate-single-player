@@ -1,0 +1,25 @@
+{
+  "name": "@brandtivate/assets",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./upload": "./src/upload.ts",
+    "./delete": "./src/delete.ts",
+    "./validation": "./src/validation.ts",
+    "./types": "./src/types.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google-cloud/storage": "^7.16.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.7",
+    "@brandtivate/config-typescript": "workspace:*",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}
