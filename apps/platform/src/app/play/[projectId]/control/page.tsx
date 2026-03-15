@@ -8,12 +8,22 @@ import { ensureDb } from "../../../../lib/db";
 import { gameRegistry } from "../../../../lib/game-registry";
 import { ControlClient } from "./control-client";
 
+interface LeadField {
+  enabled: boolean;
+  key: string;
+  required: boolean;
+}
+
 interface ControlProjectData {
   audio: Record<string, unknown>;
   branding: Branding;
   content: Record<string, unknown>;
   gameId: string;
   isDraft: boolean;
+  leadCapture: {
+    enabled: boolean;
+    fields: LeadField[];
+  };
   locale: string;
   mode: Mode;
   name: string;
@@ -66,6 +76,10 @@ export default async function ControlPage({
     content: (project.content as Record<string, unknown>) ?? {},
     gameId,
     isDraft,
+    leadCapture: (project.leadCapture as {
+      enabled: boolean;
+      fields: LeadField[];
+    }) ?? { enabled: false, fields: [] },
     locale: (project.locale as string) ?? "en",
     mode,
     name: project.name as string,

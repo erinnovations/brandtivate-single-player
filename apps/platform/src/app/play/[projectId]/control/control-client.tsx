@@ -17,12 +17,22 @@ import {
   useState,
 } from "react";
 
+interface LeadField {
+  enabled: boolean;
+  key: string;
+  required: boolean;
+}
+
 interface ControlProjectData {
   audio: Record<string, unknown>;
   branding: Branding;
   content: Record<string, unknown>;
   gameId: string;
   isDraft: boolean;
+  leadCapture: {
+    enabled: boolean;
+    fields: LeadField[];
+  };
   locale: string;
   mode: Mode;
   name: string;
@@ -34,9 +44,17 @@ interface ControlProjectData {
 type ControlPhase =
   | "completed"
   | "error"
+  | "lead-capture"
   | "loading"
   | "not-your-turn"
   | "playing";
+
+const FIELD_LABEL_KEYS: Record<string, string> = {
+  company: "lead.fieldCompany",
+  email: "lead.fieldEmail",
+  name: "lead.fieldName",
+  phone: "lead.fieldPhone",
+};
 
 async function fetchGameSession(projectId: string): Promise<{
   error?: string;
@@ -127,9 +145,10 @@ function useByodPlayerInit(mode: Mode, projectId: string) {
 
 function useSessionInit(
   project: ControlProjectData,
-  playerIdRef: React.RefObject<string | null>
+  playerIdRef: React.RefObject<string | null>,
+  initialPhase: ControlPhase
 ) {
-  const [phase, setPhase] = useState<ControlPhase>("loading");
+  const [phase, setPhase] = useState<ControlPhase>(initialPhase);
   const [sessionState, setSessionState] = useState<Record<string, unknown>>({});
   const [errorMessage, setErrorMessage] = useState("");
   const transportRef = useRef<ReturnType<typeof sseTransportFactory.create> | null>(null);
@@ -138,6 +157,10 @@ function useSessionInit(
   }
 
   useEffect(() => {
+    if (phase !== "loading") {
+      return;
+    }
+
     let cancelled = false;
 
     async function init() {
@@ -156,6 +179,11 @@ function useSessionInit(
       transportRef.current!.subscribe((state: StatePayload) => {
         setSessionState(state as Record<string, unknown>);
       });
+
+      // Reset stuck spinning state from a previous session
+      if (result.state.spinning) {
+        transportRef.current!.sendAction({ type: "reset" }).catch(() => undefined);
+      }
 
       if (project.mode === "byod" && playerIdRef.current) {
         const isTurn = await checkByodTurn(
@@ -181,7 +209,25 @@ function useSessionInit(
     return () => {
       cancelled = true;
     };
-  }, [project.projectId, project.mode, playerIdRef]);
+  }, [phase, project.projectId, project.mode, playerIdRef]);
+
+  // Poll session state while spinning (fallback for SSE delivery)
+  useEffect(() => {
+    if (!sessionState.spinning) {
+      return;
+    }
+    const interval = setInterval(async () => {
+      try {
+        const result = await fetchGameSession(project.projectId);
+        if (!result.error && !result.state.spinning) {
+          setSessionState(result.state);
+        }
+      } catch {
+        // ignore
+      }
+    }, 2000);
+    return () => clearInterval(interval);
+  }, [sessionState.spinning, project.projectId]);
 
   useEffect(() => {
     const transport = transportRef.current;
@@ -193,51 +239,71 @@ function useSessionInit(
   return { errorMessage, phase, sessionState, setPhase, transportRef };
 }
 
-function useByodCompletion(
+function usePostSpinReset(
   project: ControlProjectData,
   playerIdRef: React.RefObject<string | null>,
   sessionState: Record<string, unknown>,
-  setPhase: (phase: ControlPhase) => void
+  setPhase: (phase: ControlPhase) => void,
+  transportRef: React.RefObject<ReturnType<typeof sseTransportFactory.create> | null>,
+  resetLeadData: () => void
 ) {
   const hasCompletedRef = useRef(false);
 
   useEffect(() => {
-    if (
-      project.mode !== "byod" ||
-      !playerIdRef.current ||
-      hasCompletedRef.current
-    ) {
+    if (!sessionState.result || sessionState.spinning) {
+      hasCompletedRef.current = false;
       return;
     }
 
-    if (!sessionState.result || sessionState.spinning) {
+    if (hasCompletedRef.current) {
       return;
     }
 
     hasCompletedRef.current = true;
 
-    const timer = setTimeout(async () => {
-      try {
-        await advanceByodQueue(
-          project.projectId,
-          playerIdRef.current as string
-        );
-      } catch {
-        // Non-critical
+    const celebrationMs =
+      ((project.settings.celebrationDuration as number) || 2) * 1000;
+
+    if (project.mode === "byod" && playerIdRef.current) {
+      // BYOD: advance queue and show completed screen
+      const timer = setTimeout(async () => {
+        try {
+          await advanceByodQueue(
+            project.projectId,
+            playerIdRef.current as string
+          );
+        } catch {
+          // Non-critical
+        }
+        sessionStorage.removeItem(`byod_player_${project.projectId}`);
+        sessionStorage.removeItem(`byod_session_${project.projectId}`);
+        setPhase("completed");
+      }, celebrationMs);
+
+      return () => clearTimeout(timer);
+    }
+
+    // Single-control / kiosk: reset and show lead form again if enabled
+    const timer = setTimeout(() => {
+      transportRef.current?.sendAction({ type: "reset" }).catch(() => undefined);
+      if (project.leadCapture.enabled) {
+        resetLeadData();
+        setPhase("lead-capture");
       }
-      sessionStorage.removeItem(`byod_player_${project.projectId}`);
-      sessionStorage.removeItem(`byod_session_${project.projectId}`);
-      setPhase("completed");
-    }, 5000);
+    }, celebrationMs);
 
     return () => clearTimeout(timer);
   }, [
     project.mode,
     project.projectId,
+    project.settings.celebrationDuration,
+    project.leadCapture.enabled,
     sessionState.result,
     sessionState.spinning,
     playerIdRef,
     setPhase,
+    transportRef,
+    resetLeadData,
   ]);
 }
 
@@ -361,10 +427,20 @@ export function ControlClient({ project }: { project: ControlProjectData }) {
     [project.locale, gameTranslations]
   );
 
-  const { errorMessage, phase, sessionState, setPhase, transportRef } =
-    useSessionInit(project, playerIdRef);
+  // BYOD already collects lead data during the join flow, so skip lead capture
+  const needsLeadCapture =
+    project.leadCapture.enabled && project.mode !== "byod";
+  const initialPhase: ControlPhase = needsLeadCapture
+    ? "lead-capture"
+    : "loading";
 
-  useByodCompletion(project, playerIdRef, sessionState, setPhase);
+  const [leadData, setLeadData] = useState<Record<string, string>>({});
+
+  const { errorMessage, phase, sessionState, setPhase, transportRef } =
+    useSessionInit(project, playerIdRef, initialPhase);
+
+  const resetLeadData = useCallback(() => setLeadData({}), []);
+  usePostSpinReset(project, playerIdRef, sessionState, setPhase, transportRef, resetLeadData);
 
   const handleAction = useCallback(
     (action: GameAction) => {
@@ -372,11 +448,25 @@ export function ControlClient({ project }: { project: ControlProjectData }) {
       transportRef.current
         ?.sendAction({
           ...action,
-          payload: { ...action.payload, ...(playerId ? { playerId } : {}) },
+          payload: {
+            ...action.payload,
+            ...(playerId ? { playerId } : {}),
+            ...(Object.keys(leadData).length > 0
+              ? { leadData }
+              : {}),
+          },
         })
         .catch(() => undefined);
     },
-    [playerIdRef, transportRef]
+    [playerIdRef, transportRef, leadData]
+  );
+
+  const handleLeadSubmit = useCallback(
+    (e: React.FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      setPhase("loading");
+    },
+    [setPhase]
   );
 
   const primaryColor = project.branding.primaryColor ?? "#2563eb";
@@ -401,6 +491,130 @@ export function ControlClient({ project }: { project: ControlProjectData }) {
         name={project.name}
         primaryColor={primaryColor}
       />
+    );
+  }
+
+  if (phase === "lead-capture") {
+    const enabledFields = project.leadCapture.fields.filter((f) => f.enabled);
+
+    return (
+      <div
+        style={{
+          alignItems: "center",
+          display: "flex",
+          fontFamily: "system-ui, sans-serif",
+          height: "100dvh",
+          justifyContent: "center",
+          padding: "24px",
+        }}
+      >
+        <form
+          onSubmit={handleLeadSubmit}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "16px",
+            maxWidth: "400px",
+            width: "100%",
+          }}
+        >
+          {project.branding.logo && (
+            // biome-ignore lint/performance/noImgElement: dynamic CDN URLs from user branding
+            <img
+              alt={project.name}
+              height={60}
+              src={project.branding.logo}
+              style={{
+                height: "60px",
+                marginBottom: "8px",
+                objectFit: "contain",
+              }}
+              width={200}
+            />
+          )}
+          <h2
+            style={{
+              fontSize: "20px",
+              fontWeight: 700,
+              textAlign: "center",
+            }}
+          >
+            {project.name}
+          </h2>
+          <p
+            style={{
+              color: "#666",
+              fontSize: "14px",
+              textAlign: "center",
+            }}
+          >
+            {t("lead.enterDetails")}
+          </p>
+
+          {enabledFields.map((field) => {
+            const labelKey = FIELD_LABEL_KEYS[field.key];
+            const label = labelKey ? t(labelKey) : field.key;
+            return (
+              <div key={field.key}>
+                <label
+                  htmlFor={`lead-${field.key}`}
+                  style={{
+                    display: "block",
+                    fontSize: "14px",
+                    fontWeight: 500,
+                    marginBottom: "4px",
+                  }}
+                >
+                  {label}
+                  {field.required && (
+                    <span style={{ color: "#dc2626" }}> *</span>
+                  )}
+                </label>
+                <input
+                  id={`lead-${field.key}`}
+                  name={field.key}
+                  onChange={(e) =>
+                    setLeadData((prev) => ({
+                      ...prev,
+                      [field.key]: e.target.value,
+                    }))
+                  }
+                  placeholder={t("placeholder.enterYour", {
+                    field: label.toLowerCase(),
+                  })}
+                  required={field.required}
+                  style={{
+                    border: "1px solid #d1d5db",
+                    borderRadius: "6px",
+                    fontSize: "16px",
+                    padding: "10px 12px",
+                    width: "100%",
+                  }}
+                  type={field.key === "email" ? "email" : "text"}
+                  value={leadData[field.key] ?? ""}
+                />
+              </div>
+            );
+          })}
+
+          <button
+            style={{
+              backgroundColor: primaryColor,
+              border: "none",
+              borderRadius: "6px",
+              color: "white",
+              cursor: "pointer",
+              fontSize: "16px",
+              fontWeight: 600,
+              marginTop: "8px",
+              padding: "12px",
+            }}
+            type="submit"
+          >
+            {t("lead.playNow")}
+          </button>
+        </form>
+      </div>
     );
   }
 
