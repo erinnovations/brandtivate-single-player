@@ -1,0 +1,39 @@
+{
+  "name": "@brandtivate/prize-wheel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./schemas": "./src/schemas.ts",
+    "./types": "./src/types.ts",
+    "./game": "./src/game-component.tsx",
+    "./control": "./src/control-component.tsx",
+    "./preview": "./src/preview-component.tsx",
+    "./server": "./src/server.ts",
+    "./registry": "./src/registry-entry.ts",
+    "./session-state": "./src/session-state.ts",
+    "./translations": "./src/translations.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@brandtivate/i18n": "workspace:*",
+    "@brandtivate/game-engine-phaser": "workspace:*",
+    "@brandtivate/game-registry": "workspace:*",
+    "@brandtivate/shared-types": "workspace:*",
+    "phaser": "^3.90.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.7",
+    "@brandtivate/config-typescript": "workspace:*",
+    "@types/react": "^19.1.0",
+    "react": "^19.1.0",
+    "typescript": "^5.8.3"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}
