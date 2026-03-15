@@ -15,6 +15,7 @@ interface GameSessionState {
   content: Record<string, unknown>;
   createdAt: number;
   gameId: string;
+  lastLeadData: Record<string, unknown> | null;
   projectId: string;
   settings: Record<string, unknown>;
   state: Record<string, unknown>;
@@ -66,6 +67,7 @@ class GameSessionManager {
       content,
       createdAt: Date.now(),
       gameId,
+      lastLeadData: null,
       projectId,
       settings,
       state: state as Record<string, unknown>,
@@ -105,6 +107,14 @@ class GameSessionManager {
     // Persist updated state
     await this.persistSession(sessionId, session);
 
+    // Capture leadData from the spin action for later use in recordPlay
+    if (action.type === "spin") {
+      const spinPayload = (action.payload ?? {}) as Record<string, unknown>;
+      if (spinPayload.leadData) {
+        session.lastLeadData = spinPayload.leadData as Record<string, unknown>;
+      }
+    }
+
     // Schedule server-side spin auto-complete timeout
     if (action.type === "spin") {
       this.scheduleSpinTimeout(sessionId, session, game);
@@ -113,7 +123,7 @@ class GameSessionManager {
     // Clear spin timer and record play on spin-complete
     if (action.type === "spin-complete") {
       this.clearSpinTimer(sessionId);
-      this.recordPlay(session, action).catch(() => {
+      this.recordPlay(session).catch(() => {
         // Play recording failure is non-fatal
       });
     }
@@ -161,7 +171,7 @@ class GameSessionManager {
         );
         current.state = result.state as Record<string, unknown>;
         await this.persistSession(sessionId, current);
-        this.recordPlay(current, { type: "spin-complete", payload: {} }).catch(() => undefined);
+        this.recordPlay(current).catch(() => undefined);
         this.onSpinAutoComplete?.(sessionId);
       } catch {
         // Non-fatal
@@ -250,6 +260,7 @@ class GameSessionManager {
           ? new Date(doc.createdAt as string).getTime()
           : Date.now(),
         gameId: doc.gameId as string,
+        lastLeadData: null,
         projectId: String(doc.projectId),
         settings: {},
         state: (doc.state as Record<string, unknown>) ?? {},
@@ -311,8 +322,7 @@ class GameSessionManager {
    * Record a completed play: create a PlayerSession and increment Activation.playCount.
    */
   private async recordPlay(
-    session: GameSessionState,
-    action: GameAction
+    session: GameSessionState
   ): Promise<void> {
     await ensureDb();
 
@@ -322,16 +332,14 @@ class GameSessionManager {
     // biome-ignore lint/suspicious/noExplicitAny: dynamic model import
     const PlayerSessionModel = PlayerSession as Model<any>;
 
-    const payload = (action.payload ?? {}) as Record<string, unknown>;
     const outcome = (session.state as Record<string, unknown>).result ?? null;
+    const leadData = session.lastLeadData;
 
     await PlayerSessionModel.create({
       projectId: session.projectId,
       ...(session.activationId ? { activationId: session.activationId } : {}),
       outcome,
-      ...(payload.leadData
-        ? { leadData: payload.leadData as Record<string, unknown> }
-        : {}),
+      ...(leadData ? { leadData } : {}),
     });
 
     if (session.activationId) {
