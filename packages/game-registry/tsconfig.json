@@ -1,0 +1,9 @@
+{
+  "extends": "@brandtivate/config-typescript/tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@brandtivate/game-registry/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}
