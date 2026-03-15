@@ -9,6 +9,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const user = await clerkAdapter.getUser();
+
   const body = (await request.json()) as {
     orgId: string;
     orgSlug: string;
@@ -41,6 +43,7 @@ export async function POST(request: NextRequest) {
 
   const checkoutSession = await stripe.checkout.sessions.create({
     cancel_url: cancelUrl,
+    ...(user?.email ? { customer_email: user.email } : {}),
     line_items: [
       {
         price_data: {
