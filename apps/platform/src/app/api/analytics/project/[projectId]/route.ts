@@ -21,6 +21,7 @@ export async function GET(
   const { searchParams } = request.nextUrl;
   const from = searchParams.get("from");
   const to = searchParams.get("to");
+  const interval = searchParams.get("interval") || "1d"; // 5m, 15m, 1h, 1d
 
   await ensureDb();
 
@@ -81,15 +82,29 @@ export async function GET(
   const leadCaptureRate =
     totalPlays > 0 ? Math.round((hasLeadData / totalPlays) * 100) : 0;
 
-  // Plays over time (group by day)
-  const playsByDay: Record<string, number> = {};
+  // Plays over time (group by interval bucket)
+  function getBucketKey(date: Date, iv: string): string {
+    if (iv === "1d") {
+      return date.toISOString().slice(0, 10);
+    }
+    let minutes: number;
+    if (iv === "5m") minutes = 5;
+    else if (iv === "15m") minutes = 15;
+    else if (iv === "1h") minutes = 60;
+    else return date.toISOString().slice(0, 10);
+    const ms = date.getTime();
+    const bucketMs = Math.floor(ms / (minutes * 60 * 1000)) * (minutes * 60 * 1000);
+    return new Date(bucketMs).toISOString();
+  }
+
+  const playsByBucket: Record<string, number> = {};
   for (const s of sessions) {
     // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped doc
     const sess = s as any;
-    const day = new Date(sess.playedAt).toISOString().slice(0, 10);
-    playsByDay[day] = (playsByDay[day] ?? 0) + 1;
+    const key = getBucketKey(new Date(sess.playedAt), interval);
+    playsByBucket[key] = (playsByBucket[key] ?? 0) + 1;
   }
-  const playsOverTime = Object.entries(playsByDay).map(([date, plays]) => ({
+  const playsOverTime = Object.entries(playsByBucket).map(([date, plays]) => ({
     date,
     plays,
   }));

@@ -82,6 +82,7 @@ export function ProjectAnalyticsClient({
   const [loading, setLoading] = useState(true);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [chartInterval, setChartInterval] = useState("1d");
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchAnalytics = useCallback(async () => {
@@ -92,6 +93,7 @@ export function ProjectAnalyticsClient({
     if (dateTo) {
       params.set("to", dateTo);
     }
+    params.set("interval", chartInterval);
 
     const qs = params.toString();
     const url = `/api/analytics/project/${project._id}${qs ? `?${qs}` : ""}`;
@@ -102,7 +104,7 @@ export function ProjectAnalyticsClient({
       setData(json);
     }
     setLoading(false);
-  }, [project._id, dateFrom, dateTo]);
+  }, [project._id, dateFrom, dateTo, chartInterval]);
 
   useEffect(() => {
     fetchAnalytics();
@@ -298,8 +300,20 @@ export function ProjectAnalyticsClient({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Plays Over Time */}
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Plays Over Time</CardTitle>
+            <div className="flex gap-1">
+              {(["5m", "15m", "1h", "1d"] as const).map((iv) => (
+                <Button
+                  key={iv}
+                  onClick={() => setChartInterval(iv)}
+                  size="sm"
+                  variant={chartInterval === iv ? "default" : "outline"}
+                >
+                  {iv}
+                </Button>
+              ))}
+            </div>
           </CardHeader>
           <CardContent>
             {data.playsOverTime.length > 0 ? (
@@ -309,18 +323,31 @@ export function ProjectAnalyticsClient({
                   <XAxis
                     dataKey="date"
                     fontSize={12}
-                    tickFormatter={(v) =>
-                      new Date(String(v)).toLocaleDateString("en", {
+                    tickFormatter={(v) => {
+                      const d = new Date(String(v));
+                      if (chartInterval === "1d") {
+                        return d.toLocaleDateString("en", {
+                          day: "numeric",
+                          month: "short",
+                        });
+                      }
+                      return d.toLocaleString("en", {
                         day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
                         month: "short",
-                      })
-                    }
+                      });
+                    }}
                   />
                   <YAxis allowDecimals={false} fontSize={12} />
                   <Tooltip
-                    labelFormatter={(v) =>
-                      new Date(String(v)).toLocaleDateString()
-                    }
+                    labelFormatter={(v) => {
+                      const d = new Date(String(v));
+                      if (chartInterval === "1d") {
+                        return d.toLocaleDateString();
+                      }
+                      return d.toLocaleString();
+                    }}
                   />
                   <Line
                     dataKey="plays"
@@ -368,8 +395,17 @@ export function ProjectAnalyticsClient({
                       />
                     ))}
                   </Pie>
-                  <Tooltip />
-                  <Legend />
+                  <Tooltip
+                    formatter={(value: number, _name: string, props: { payload?: { name?: string } }) => [
+                      value,
+                      props.payload?.name ?? _name,
+                    ]}
+                  />
+                  <Legend
+                    formatter={(_value: string, entry: { payload?: { name?: string } }) =>
+                      entry.payload?.name ?? _value
+                    }
+                  />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
