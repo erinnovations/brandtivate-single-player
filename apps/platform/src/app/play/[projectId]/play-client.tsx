@@ -145,24 +145,25 @@ export function PlayClient({ project }: { project: ProjectData }) {
     };
   }, []);
 
-  // Kiosk auto-reset
+  // Auto-reset after spin completes (kiosk + on-demand)
   useEffect(() => {
-    if (
-      project.mode !== "kiosk" ||
-      !sessionId ||
-      sessionState.spinning ||
-      !sessionState.result
-    ) {
+    if (!sessionId || sessionState.spinning || !sessionState.result) {
       return;
     }
 
-    const resetDelay = 5000;
+    const celebrationMs =
+      ((project.settings.celebrationDuration as number) || 2) * 1000;
     const timer = setTimeout(() => {
       transportRef.current.sendAction({ type: "reset" }).catch(() => undefined);
-    }, resetDelay);
+      // Show lead form again if enabled, otherwise stay on game
+      if (project.leadCapture.enabled) {
+        setLeadData({});
+        setPhase("lead-capture");
+      }
+    }, celebrationMs);
 
     return () => clearTimeout(timer);
-  }, [project.mode, sessionId, sessionState.spinning, sessionState.result]);
+  }, [sessionId, sessionState.spinning, sessionState.result, project.settings.celebrationDuration, project.leadCapture.enabled]);
 
   const handleAction = useCallback(
     (action: GameAction) => {
