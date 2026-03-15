@@ -1,0 +1,41 @@
+{
+  "name": "@brandtivate/modes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./types": "./src/types.ts",
+    "./routing": "./src/routing.ts",
+    "./queue": "./src/queue.ts",
+    "./qr": "./src/qr.ts",
+    "./session": "./src/session.ts",
+    "./kiosk": "./src/kiosk.tsx",
+    "./screen": "./src/screen.tsx",
+    "./control": "./src/control.tsx",
+    "./join": "./src/join.tsx",
+    "./on-demand": "./src/on-demand.tsx",
+    "./test-mode-watermark": "./src/test-mode-watermark.tsx"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@brandtivate/game-registry": "workspace:*",
+    "@brandtivate/i18n": "workspace:*",
+    "@brandtivate/shared-types": "workspace:*",
+    "@brandtivate/transport": "workspace:*",
+    "qrcode.react": "^4.2.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.7",
+    "@brandtivate/config-typescript": "workspace:*",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "react": "^19.1.0",
+    "typescript": "^5.8.3"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}
