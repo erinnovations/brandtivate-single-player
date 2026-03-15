@@ -46,7 +46,9 @@ export function JoinMode({
     if (!playerName.trim()) {
       return;
     }
-    onJoin(playerName.trim(), leadData);
+    const hasLeadName = leadCaptureEnabled && (leadFields ?? []).some(f => f.enabled && f.key === "name");
+    const finalLeadData = hasLeadName ? { ...leadData, name: playerName.trim() } : leadData;
+    onJoin(playerName.trim(), finalLeadData);
     setHasJoined(true);
   }
 
@@ -99,7 +101,7 @@ export function JoinMode({
   }
 
   const activeLeadFields = leadCaptureEnabled
-    ? (leadFields ?? []).filter((f) => f.enabled)
+    ? (leadFields ?? []).filter((f) => f.enabled && f.key !== "name")
     : [];
 
   return (
