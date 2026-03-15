@@ -23,9 +23,9 @@ export const contentSchema = z.object({
 export const settingsSchema = z.object({
   celebrationDuration: z
     .number()
-    .min(500)
-    .max(10_000)
-    .describe("How long the celebration animation plays (ms)"),
+    .min(0.5)
+    .max(10)
+    .describe("How long the celebration animation plays (seconds)"),
   celebrationType: z
     .enum(["confetti", "glow", "bounce", "none"])
     .describe("Type of celebration animation on win"),
@@ -36,9 +36,9 @@ export const settingsSchema = z.object({
     .describe("Seconds before skipping inactive player in BYOD queue"),
   spinDuration: z
     .number()
-    .min(1000)
-    .max(15_000)
-    .describe("Duration of the wheel spin animation (ms)"),
+    .min(1)
+    .max(15)
+    .describe("Duration of the wheel spin animation (seconds)"),
 });
 
 /**
