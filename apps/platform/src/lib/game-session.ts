@@ -42,7 +42,9 @@ interface ActionResult {
  */
 class GameSessionManager {
   private readonly sessions = new Map<string, GameSessionState>();
+  private readonly spinTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private cleanupInterval: ReturnType<typeof setInterval> | null = null;
+  onSpinAutoComplete: ((sessionId: string) => void) | null = null;
 
   /**
    * Create a new game session.
@@ -103,10 +105,78 @@ class GameSessionManager {
     // Persist updated state
     await this.persistSession(sessionId, session);
 
+    // Schedule server-side spin auto-complete timeout
+    if (action.type === "spin") {
+      this.scheduleSpinTimeout(sessionId, session, game);
+    }
+
+    // Clear spin timer and record play on spin-complete
+    if (action.type === "spin-complete") {
+      this.clearSpinTimer(sessionId);
+      this.recordPlay(session, action).catch(() => {
+        // Play recording failure is non-fatal
+      });
+    }
+
+    // Clear spin timer on reset
+    if (action.type === "reset") {
+      this.clearSpinTimer(sessionId);
+    }
+
     return {
       sideEffects: result.sideEffects,
       state: session.state,
     };
+  }
+
+  /**
+   * Schedule a server-side timeout to auto-complete a spin.
+   * If spin-complete is not received within the spin duration + buffer,
+   * the server automatically completes the spin.
+   */
+  private scheduleSpinTimeout(
+    sessionId: string,
+    session: GameSessionState,
+    game: GameRegistryEntry
+  ): void {
+    this.clearSpinTimer(sessionId);
+
+    const spinDuration = ((session.settings.spinDuration as number) || 4) * 1000;
+    const buffer = 3000;
+
+    const timer = setTimeout(async () => {
+      this.spinTimers.delete(sessionId);
+      const current = this.sessions.get(sessionId);
+      if (!current || !current.state.spinning) {
+        return;
+      }
+
+      // Auto-complete the spin server-side
+      try {
+        const result = game.server.handleAction(
+          { type: "spin-complete", payload: {} },
+          current.state,
+          current.content,
+          current.settings
+        );
+        current.state = result.state as Record<string, unknown>;
+        await this.persistSession(sessionId, current);
+        this.recordPlay(current, { type: "spin-complete", payload: {} }).catch(() => undefined);
+        this.onSpinAutoComplete?.(sessionId);
+      } catch {
+        // Non-fatal
+      }
+    }, spinDuration + buffer);
+
+    this.spinTimers.set(sessionId, timer);
+  }
+
+  private clearSpinTimer(sessionId: string): void {
+    const timer = this.spinTimers.get(sessionId);
+    if (timer) {
+      clearTimeout(timer);
+      this.spinTimers.delete(sessionId);
+    }
   }
 
   /**
@@ -235,6 +305,46 @@ class GameSessionManager {
       }
     }
     return ids;
+  }
+
+  /**
+   * Record a completed play: create a PlayerSession and increment Activation.playCount.
+   */
+  private async recordPlay(
+    session: GameSessionState,
+    action: GameAction
+  ): Promise<void> {
+    await ensureDb();
+
+    const { PlayerSession } = await import(
+      "@brandtivate/db/schemas/player-session"
+    );
+    // biome-ignore lint/suspicious/noExplicitAny: dynamic model import
+    const PlayerSessionModel = PlayerSession as Model<any>;
+
+    const payload = (action.payload ?? {}) as Record<string, unknown>;
+    const outcome = (session.state as Record<string, unknown>).result ?? null;
+
+    await PlayerSessionModel.create({
+      projectId: session.projectId,
+      ...(session.activationId ? { activationId: session.activationId } : {}),
+      outcome,
+      ...(payload.leadData
+        ? { leadData: payload.leadData as Record<string, unknown> }
+        : {}),
+    });
+
+    if (session.activationId) {
+      const { Activation } = await import(
+        "@brandtivate/db/schemas/activation"
+      );
+      // biome-ignore lint/suspicious/noExplicitAny: dynamic model import
+      const ActivationModel = Activation as Model<any>;
+
+      await ActivationModel.findByIdAndUpdate(session.activationId, {
+        $inc: { playCount: 1 },
+      });
+    }
   }
 
   private async cleanupExpiredSessions(
