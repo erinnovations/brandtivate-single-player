@@ -1,0 +1,44 @@
+{
+  "name": "@brandtivate/platform",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev --turbopack --port 3000",
+    "start": "next start",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf .next node_modules"
+  },
+  "dependencies": {
+    "@brandtivate/auth": "workspace:*",
+    "@brandtivate/credits": "workspace:*",
+    "@brandtivate/db": "workspace:*",
+    "@brandtivate/game-registry": "workspace:*",
+    "@brandtivate/i18n": "workspace:*",
+    "@brandtivate/modes": "workspace:*",
+    "@brandtivate/prize-wheel": "workspace:*",
+    "@brandtivate/schema-renderer": "workspace:*",
+    "@brandtivate/shared-types": "workspace:*",
+    "@brandtivate/transport": "workspace:*",
+    "@brandtivate/ui": "workspace:*",
+    "@clerk/nextjs": "^6.18.0",
+    "lucide-react": "^0.577.0",
+    "next": "^16.1.6",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "recharts": "^3.8.0",
+    "stripe": "^20.4.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.7",
+    "@brandtivate/config-typescript": "workspace:*",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.6",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3"
+  }
+}
