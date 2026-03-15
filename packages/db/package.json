@@ -1,0 +1,29 @@
+{
+  "name": "@brandtivate/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./connection": "./src/connection.ts",
+    "./schemas/organization": "./src/schemas/organization.ts",
+    "./schemas/user": "./src/schemas/user.ts",
+    "./schemas/project": "./src/schemas/project.ts",
+    "./schemas/activation": "./src/schemas/activation.ts",
+    "./schemas/player-session": "./src/schemas/player-session.ts",
+    "./schemas/prize": "./src/schemas/prize.ts",
+    "./schemas/game-session": "./src/schemas/game-session.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "mongoose": "^8.16.4"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.7",
+    "@brandtivate/config-typescript": "workspace:*",
+    "@types/node": "^22.16.6",
+    "typescript": "^5.8.3"
+  }
+}
