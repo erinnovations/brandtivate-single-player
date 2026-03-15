@@ -55,7 +55,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   getAudioPresets,
@@ -188,6 +188,7 @@ export function ProjectEditorClient({
   >("idle");
   const [projectStatus, setProjectStatus] = useState(project.status);
   const [creditBalance, setCreditBalance] = useState(initialBalance);
+  const [prizes, setPrizes] = useState<SerializedPrize[]>([]);
   const [activation, setActivation] = useState<ActivationData | null>(null);
   const [showActivateDialog, setShowActivateDialog] = useState(false);
   const [activating, setActivating] = useState(false);
@@ -217,6 +218,30 @@ export function ProjectEditorClient({
     }
     fetchActivation().catch(() => undefined);
   }, [project._id]);
+
+  useEffect(() => {
+    fetch(`/api/projects/${project._id}/prizes`)
+      .then((res) => res.json())
+      .then((data: SerializedPrize[]) => setPrizes(data))
+      .catch(() => undefined);
+  }, [project._id]);
+
+  const contentFieldOverrides = useMemo(() => {
+    const prizeOptions = prizes.map((p) => ({
+      label: p.name,
+      value: p._id,
+    }));
+    return {
+      "segments.*.prizeId": {
+        type: "select" as const,
+        label: "Prize",
+        selectOptions: [
+          { label: "None (no prize)", value: "__none__" },
+          ...prizeOptions,
+        ],
+      },
+    };
+  }, [prizes]);
 
   // Check for credits_added query param (returning from Stripe)
   useEffect(() => {
@@ -480,7 +505,22 @@ export function ProjectEditorClient({
           />
           {projectStatus}
         </Badge>
+        <Badge variant="outline">
+          {MODE_CONFIGS[selectedMode]?.name ?? selectedMode}
+        </Badge>
         <div className="ml-auto flex items-center gap-2">
+          <Link href={`/play/${project._id}/screen`} target="_blank">
+            <Button className="gap-1.5" size="sm" variant="outline">
+              <Monitor className="size-3.5" />
+              Open Game
+            </Button>
+          </Link>
+          <Link href={`/play/${project._id}/control`} target="_blank">
+            <Button className="gap-1.5" size="sm" variant="outline">
+              <Smartphone className="size-3.5" />
+              Control Panel
+            </Button>
+          </Link>
           <Link href={`/org/${orgSlug}/projects/${project._id}/analytics`}>
             <Button className="gap-1.5" size="sm" variant="outline">
               <BarChart3 className="size-3.5" />
@@ -561,6 +601,7 @@ export function ProjectEditorClient({
               <h2 className="mb-4 font-medium text-lg">Game Content</h2>
               {gameSchemas?.contentSchema ? (
                 <SchemaRenderer
+                  fieldOverrides={contentFieldOverrides}
                   onValueChange={handleContentChange}
                   persistEndpoint={`${persistEndpoint}?section=content`}
                   schema={gameSchemas.contentSchema}
@@ -698,7 +739,7 @@ export function ProjectEditorClient({
 
         {/* Prize Library Tab */}
         <TabsContent className="mt-6" value="prizes">
-          <PrizeLibraryTab projectId={project._id} />
+          <PrizeLibraryTab onPrizesChange={setPrizes} projectId={project._id} />
         </TabsContent>
 
         {/* Mode Tab */}
@@ -1970,28 +2011,31 @@ function LeadCaptureTab({
 
   const handleFieldToggle = useCallback(
     (key: string, enabled: boolean) => {
+      let updatedFields: LeadCaptureField[];
       setLeadCapture((prev) => {
-        const fields = prev.fields.map((f) =>
+        updatedFields = prev.fields.map((f) =>
           f.key === key
             ? { ...f, enabled, required: enabled ? f.required : false }
             : f
         );
-        persistField("fields", fields);
-        return { ...prev, fields };
+        return { ...prev, fields: updatedFields };
       });
+      // Persist outside setState to avoid setting state during render
+      queueMicrotask(() => persistField("fields", updatedFields!));
     },
     [persistField, setLeadCapture]
   );
 
   const handleRequiredToggle = useCallback(
     (key: string, required: boolean) => {
+      let updatedFields: LeadCaptureField[];
       setLeadCapture((prev) => {
-        const fields = prev.fields.map((f) =>
+        updatedFields = prev.fields.map((f) =>
           f.key === key ? { ...f, required } : f
         );
-        persistField("fields", fields);
-        return { ...prev, fields };
+        return { ...prev, fields: updatedFields };
       });
+      queueMicrotask(() => persistField("fields", updatedFields!));
     },
     [persistField, setLeadCapture]
   );
@@ -2201,7 +2245,7 @@ interface SerializedPrize {
   type: "physical" | "virtual";
 }
 
-function PrizeLibraryTab({ projectId }: { projectId: string }) {
+function PrizeLibraryTab({ onPrizesChange, projectId }: { onPrizesChange?: (prizes: SerializedPrize[]) => void; projectId: string }) {
   const [prizes, setPrizes] = useState<SerializedPrize[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<string | null>(null);
@@ -2215,10 +2259,11 @@ function PrizeLibraryTab({ projectId }: { projectId: string }) {
       .then((res) => res.json())
       .then((data: SerializedPrize[]) => {
         setPrizes(data);
+        onPrizesChange?.(data);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [endpoint]);
+  }, [endpoint, onPrizesChange]);
 
   const handleCreate = useCallback(
     (data: Omit<SerializedPrize, "_id" | "stockUsed">) => {
@@ -2235,7 +2280,11 @@ function PrizeLibraryTab({ projectId }: { projectId: string }) {
           throw new Error("Failed");
         })
         .then((prize: SerializedPrize) => {
-          setPrizes((prev) => [...prev, prize]);
+          setPrizes((prev) => {
+            const updated = [...prev, prize];
+            onPrizesChange?.(updated);
+            return updated;
+          });
           setShowAddForm(false);
           setStatuses((prev) => ({ ...prev, create: "idle" }));
         })
@@ -2243,7 +2292,7 @@ function PrizeLibraryTab({ projectId }: { projectId: string }) {
           setStatuses((prev) => ({ ...prev, create: "error" }));
         });
     },
-    [endpoint]
+    [endpoint, onPrizesChange]
   );
 
   const handleUpdate = useCallback(
@@ -2261,9 +2310,11 @@ function PrizeLibraryTab({ projectId }: { projectId: string }) {
           throw new Error("Failed");
         })
         .then((updated: SerializedPrize) => {
-          setPrizes((prev) =>
-            prev.map((p) => (p._id === prizeId ? updated : p))
-          );
+          setPrizes((prev) => {
+            const newPrizes = prev.map((p) => (p._id === prizeId ? updated : p));
+            onPrizesChange?.(newPrizes);
+            return newPrizes;
+          });
           setStatuses((prev) => ({ ...prev, [prizeId]: "saved" }));
           setTimeout(() => {
             setStatuses((prev) =>
@@ -2275,7 +2326,7 @@ function PrizeLibraryTab({ projectId }: { projectId: string }) {
           setStatuses((prev) => ({ ...prev, [prizeId]: "error" }));
         });
     },
-    [endpoint]
+    [endpoint, onPrizesChange]
   );
 
   const handleDelete = useCallback(
@@ -2284,7 +2335,11 @@ function PrizeLibraryTab({ projectId }: { projectId: string }) {
       fetch(`${endpoint}/${prizeId}`, { method: "DELETE" })
         .then((res) => {
           if (res.ok) {
-            setPrizes((prev) => prev.filter((p) => p._id !== prizeId));
+            setPrizes((prev) => {
+              const updated = prev.filter((p) => p._id !== prizeId);
+              onPrizesChange?.(updated);
+              return updated;
+            });
             if (editing === prizeId) {
               setEditing(null);
             }
@@ -2296,7 +2351,7 @@ function PrizeLibraryTab({ projectId }: { projectId: string }) {
           setStatuses((prev) => ({ ...prev, [prizeId]: "error" }));
         });
     },
-    [editing, endpoint]
+    [editing, endpoint, onPrizesChange]
   );
 
   if (loading) {
