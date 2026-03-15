@@ -49,11 +49,6 @@ export default async function ControlPage({
     notFound();
   }
 
-  // Control route is only valid for single-control and BYOD modes
-  if (mode !== "single-control" && mode !== "byod") {
-    notFound();
-  }
-
   // Check activation status
   // biome-ignore lint/suspicious/noExplicitAny: Mongoose model union type
   const ActivationModel = Activation as Model<any>;
