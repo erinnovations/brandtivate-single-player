@@ -1,0 +1,16 @@
+node_modules
+.next
+.turbo
+dist
+build
+out
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+
+# Tooling state
+.beads
+.ralph-tui
+.claude
+.playwright-mcp
