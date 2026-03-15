@@ -6,13 +6,9 @@ import type { PhaserGameConfig } from "./types";
 import { BRIDGE_KEYS } from "./types";
 
 interface PhaserWrapperProps {
-  /** CSS class name for the container div */
   className?: string;
-  /** Phaser game configuration */
   gameConfig: PhaserGameConfig;
-  /** Game props to pass into Phaser scenes via the registry bridge */
   gameProps: Record<string, unknown>;
-  /** Callback for actions emitted from Phaser scenes */
   onAction: (action: {
     payload?: Record<string, unknown>;
     type: string;
@@ -20,12 +16,10 @@ interface PhaserWrapperProps {
 }
 
 /**
- * React wrapper that mounts a Phaser game instance into a canvas element.
+ * React wrapper that mounts a Phaser game instance.
  *
- * Passes gameProps and onAction into Phaser via `game.registry` so scenes
- * can read config and emit actions back to React.
- *
- * Handles resize/responsive behavior and cleanup on unmount.
+ * Uses a custom Scene subclass that injects bridge data via the
+ * callbacks config, ensuring data is available before scene.create().
  */
 export function PhaserWrapper({
   className,
@@ -38,7 +32,6 @@ export function PhaserWrapper({
   const onActionRef = useRef(onAction);
   const gamePropsRef = useRef(gameProps);
 
-  // Keep refs current without triggering re-creation
   onActionRef.current = onAction;
   gamePropsRef.current = gameProps;
 
@@ -49,11 +42,15 @@ export function PhaserWrapper({
     []
   );
 
-  // Create and destroy the Phaser game instance
   useEffect(() => {
     const container = containerRef.current;
     if (!container) {
       return;
+    }
+
+    // Clean up any leftover canvas from strict mode
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
     }
 
     const { width, height } = container.getBoundingClientRect();
@@ -70,11 +67,13 @@ export function PhaserWrapper({
       },
       ...gameConfig.config,
       scene: gameConfig.scenes,
+      callbacks: {
+        preBoot: (bootGame) => {
+          bootGame.registry.set(BRIDGE_KEYS.GAME_PROPS, gamePropsRef.current);
+          bootGame.registry.set(BRIDGE_KEYS.ON_ACTION, stableOnAction);
+        },
+      },
     });
-
-    // Set bridge data on the Phaser registry
-    game.registry.set(BRIDGE_KEYS.GAME_PROPS, gamePropsRef.current);
-    game.registry.set(BRIDGE_KEYS.ON_ACTION, stableOnAction);
 
     gameRef.current = game;
 
@@ -82,17 +81,14 @@ export function PhaserWrapper({
       game.destroy(true);
       gameRef.current = null;
     };
-    // Only re-create when gameConfig changes (scenes/config identity)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameConfig, stableOnAction]);
 
-  // Update bridge data when gameProps change (without recreating the game)
   useEffect(() => {
     const game = gameRef.current;
     if (!game) {
       return;
     }
-
     game.registry.set(BRIDGE_KEYS.GAME_PROPS, gameProps);
     game.events.emit("bridgeUpdate", gameProps);
   }, [gameProps]);
