@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "../../../../node_modules/tw-animate-css/dist/tw-animate.css";
+@import "@brandtivate/ui/globals.css";
+
+@source "../../../../packages/ui/src";
+
+@font-face {
+  font-family: "Clash Display";
+  src: url("https://fonts.cdnfonts.com/css/clash-display");
+  font-display: swap;
+}
+
+:root {
+  --brand-navy: oklch(0.22 0.04 265);
+  --brand-coral: oklch(0.72 0.18 25);
+  --brand-amber: oklch(0.82 0.16 75);
+  --brand-mint: oklch(0.85 0.12 165);
+  --brand-lavender: oklch(0.78 0.1 290);
+  --brand-cream: oklch(0.97 0.01 90);
+}
+
+@layer base {
+  body {
+    font-feature-settings: "ss01", "ss02", "cv01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .gradient-text {
+    -webkit-text-fill-color: transparent;
+    background: linear-gradient(135deg, var(--brand-coral), var(--brand-amber));
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  .hero-glow {
+    background: radial-gradient(
+      ellipse 80% 60% at 50% 40%,
+      oklch(0.72 0.18 25 / 0.12) 0%,
+      transparent 70%
+    );
+  }
+
+  .grain-overlay {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-20px) rotate(3deg);
+  }
+}
+
+@keyframes float-delayed {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-15px) rotate(-2deg);
+  }
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
