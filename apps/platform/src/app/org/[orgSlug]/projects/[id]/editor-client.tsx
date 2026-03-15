@@ -16,6 +16,13 @@ import {
 } from "@brandtivate/ui/components/dialog";
 import { Input } from "@brandtivate/ui/components/input";
 import { Label } from "@brandtivate/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@brandtivate/ui/components/select";
 import { Switch } from "@brandtivate/ui/components/switch";
 import {
   Tabs,
@@ -505,9 +512,23 @@ export function ProjectEditorClient({
           />
           {projectStatus}
         </Badge>
-        <Badge variant="outline">
-          {MODE_CONFIGS[selectedMode]?.name ?? selectedMode}
-        </Badge>
+        <Select onValueChange={handleModeChange} value={selectedMode}>
+          <SelectTrigger className="h-7 w-auto gap-1.5 rounded-full border px-3 text-xs font-medium">
+            <SelectValue>
+              {MODE_CONFIGS[selectedMode as keyof typeof MODE_CONFIGS]?.name ?? selectedMode}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(MODE_CONFIGS).map(([key, config]) => (
+              <SelectItem key={key} value={key} textValue={config.name}>
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-medium">{config.name}</span>
+                  <span className="text-muted-foreground text-xs">{config.description}</span>
+                </div>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <div className="ml-auto flex items-center gap-2">
           <Link href={`/play/${project._id}/screen`} target="_blank">
             <Button className="gap-1.5" size="sm" variant="outline">
