@@ -12,9 +12,9 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 const CREDIT_PACKS = [
-  { credits: 100, id: "pack_100", label: "100 Credits", price: "$10" },
-  { credits: 500, id: "pack_500", label: "500 Credits", price: "$40" },
-  { credits: 1000, id: "pack_1000", label: "1,000 Credits", price: "$70" },
+  { credits: 100, id: "prod_U9SQRirMIDlPQx", label: "100 Credits", price: "$5" },
+  { credits: 500, id: "prod_U9SRvK1zpuhQsr", label: "500 Credits", price: "$40" },
+  { credits: 1000, id: "prod_U9SRMLC76WEM5y", label: "1,000 Credits", price: "$70" },
 ];
 
 interface Transaction {

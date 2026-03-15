@@ -9,11 +9,11 @@ function getStripeInstance(): Stripe {
 }
 
 export const CREDIT_PACKS = [
-  { credits: 100, id: "pack_100", name: "100 Credits", priceInCents: 1000 },
-  { credits: 500, id: "pack_500", name: "500 Credits", priceInCents: 4000 },
+  { credits: 100, id: "prod_U9SQRirMIDlPQx", name: "100 Credits", priceInCents: 500 },
+  { credits: 500, id: "prod_U9SRvK1zpuhQsr", name: "500 Credits", priceInCents: 4000 },
   {
     credits: 1000,
-    id: "pack_1000",
+    id: "prod_U9SRMLC76WEM5y",
     name: "1,000 Credits",
     priceInCents: 7000,
   },
