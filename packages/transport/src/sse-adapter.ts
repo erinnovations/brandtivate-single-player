@@ -65,6 +65,12 @@ class SseTransportAdapter implements TransportAdapter {
       const text = await response.text();
       throw new Error(`Action failed (${response.status}): ${text}`);
     }
+
+    // Update local state from response (don't wait for SSE round-trip)
+    const newState = await response.json() as StatePayload;
+    for (const listener of this.listeners) {
+      listener(newState);
+    }
   }
 
   subscribe(callback: (state: StatePayload) => void): UnsubscribeFn {
