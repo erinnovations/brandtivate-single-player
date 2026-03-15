@@ -109,7 +109,7 @@ export function PrizeWheelControl(props: PrizeWheelControlProps) {
         {spinning ? t("wheel.spinning") : t("wheel.spin")}
       </button>
 
-      {result && !spinning && (
+      {result?.label && !spinning && (
         <div
           style={{
             backgroundColor: "#fff",

@@ -76,7 +76,7 @@ export class WheelScene extends Phaser.Scene {
     const props = this.getProps();
     const { width, height } = this.scale;
     const maxSize = Math.min(width, height) * 0.4;
-    const configured = props.theme.wheelSize / 2;
+    const configured = (props.theme.wheelSize || 600) / 2;
     return Math.min(configured, maxSize);
   }
 
@@ -115,9 +115,9 @@ export class WheelScene extends Phaser.Scene {
       const endAngle = startAngle + anglePerSeg;
 
       const gfx = this.add.graphics();
-      const color = Phaser.Display.Color.HexStringToColor(
-        seg.color || "#888888"
-      ).color;
+      const rawColor = seg.color || "#888888";
+      const hexColor = rawColor.startsWith("#") ? rawColor : `#${rawColor}`;
+      const color = Phaser.Display.Color.HexStringToColor(hexColor).color;
 
       gfx.fillStyle(color, 1);
       gfx.beginPath();
@@ -275,14 +275,12 @@ export class WheelScene extends Phaser.Scene {
     const anglePerSeg = (Math.PI * 2) / segCount;
 
     // Target: land on the target wedge (pointer at top = -PI/2)
-    // The wheel rotates, so we need the target segment's center
-    // to align with the top. Add extra full rotations for drama.
-    const targetAngle = -(
-      state.targetWedgeIndex * anglePerSeg +
-      anglePerSeg / 2
-    );
+    // Spin clockwise (positive rotation). The target segment's center
+    // must align with the top after spinning.
+    const targetAngle =
+      -(state.targetWedgeIndex * anglePerSeg + anglePerSeg / 2);
     const extraRotations = Math.PI * 2 * (5 + Math.random() * 3);
-    const finalRotation = targetAngle - extraRotations;
+    const finalRotation = targetAngle + extraRotations;
 
     if (this.spinTween) {
       this.spinTween.stop();
