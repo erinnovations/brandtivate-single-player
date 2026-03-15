@@ -70,11 +70,8 @@ function PersistIndicator({
   error?: string;
   status: PersistStatus;
 }) {
-  if (status === "idle") {
-    return null;
-  }
   return (
-    <span className="inline-flex items-center gap-1 text-xs">
+    <span className="inline-flex h-4 items-center gap-1 text-xs">
       {status === "saving" && (
         <>
           <Loader2 className="size-3 animate-spin text-muted-foreground" />
@@ -213,21 +210,24 @@ function ColorField({
 function SelectField({
   onChange,
   options,
+  selectOptions,
   value,
 }: {
   onChange: (value: string) => void;
-  options: string[];
+  options?: string[];
+  selectOptions?: { label: string; value: string }[];
   value: string;
 }) {
+  const items = selectOptions ?? options?.map((o) => ({ label: o, value: o })) ?? [];
   return (
-    <Select onValueChange={onChange} value={value}>
+    <Select onValueChange={(v) => onChange(v === "__none__" ? "" : v)} value={value || "__none__"}>
       <SelectTrigger className="w-full">
         <SelectValue placeholder="Select..." />
       </SelectTrigger>
       <SelectContent>
-        {options.map((opt) => (
-          <SelectItem key={opt} value={opt}>
-            {opt}
+        {items.map((opt) => (
+          <SelectItem key={opt.value} value={opt.value}>
+            {opt.label}
           </SelectItem>
         ))}
       </SelectContent>
@@ -367,10 +367,11 @@ function InlineField({
       {fieldType === "color" && (
         <ColorField onChange={onChange} value={String(value ?? "")} />
       )}
-      {fieldType === "select" && enumValues && (
+      {fieldType === "select" && (enumValues || override?.selectOptions) && (
         <SelectField
           onChange={onChange}
           options={enumValues}
+          selectOptions={override?.selectOptions}
           value={String(value ?? "")}
         />
       )}
@@ -594,6 +595,7 @@ function RenderField({
         <SelectField
           onChange={onChange}
           options={fieldInfo.enumValues ?? []}
+          selectOptions={override?.selectOptions}
           value={String(value ?? "")}
         />
       );
