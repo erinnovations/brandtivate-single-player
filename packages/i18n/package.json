@@ -1,0 +1,20 @@
+{
+  "name": "@brandtivate/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./types": "./src/types.ts",
+    "./translations": "./src/translations.ts",
+    "./translate": "./src/translate.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.7",
+    "@brandtivate/config-typescript": "workspace:*",
+    "typescript": "^5.8.3"
+  }
+}
