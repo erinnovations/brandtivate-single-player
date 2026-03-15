@@ -132,9 +132,10 @@ function useSessionInit(
   const [phase, setPhase] = useState<ControlPhase>("loading");
   const [sessionState, setSessionState] = useState<Record<string, unknown>>({});
   const [errorMessage, setErrorMessage] = useState("");
-  const transportRef = useRef(
-    sseTransportFactory.create(window.location.origin)
-  );
+  const transportRef = useRef<ReturnType<typeof sseTransportFactory.create> | null>(null);
+  if (transportRef.current === null && typeof window !== "undefined") {
+    transportRef.current = sseTransportFactory.create(window.location.origin);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -151,8 +152,8 @@ function useSessionInit(
       }
 
       setSessionState(result.state);
-      transportRef.current.connect(result.sessionId);
-      transportRef.current.subscribe((state: StatePayload) => {
+      transportRef.current!.connect(result.sessionId);
+      transportRef.current!.subscribe((state: StatePayload) => {
         setSessionState(state as Record<string, unknown>);
       });
 
@@ -185,7 +186,7 @@ function useSessionInit(
   useEffect(() => {
     const transport = transportRef.current;
     return () => {
-      transport.disconnect();
+      transport?.disconnect();
     };
   }, []);
 
@@ -369,7 +370,7 @@ export function ControlClient({ project }: { project: ControlProjectData }) {
     (action: GameAction) => {
       const playerId = playerIdRef.current;
       transportRef.current
-        .sendAction({
+        ?.sendAction({
           ...action,
           payload: { ...action.payload, ...(playerId ? { playerId } : {}) },
         })

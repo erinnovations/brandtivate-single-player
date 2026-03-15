@@ -54,9 +54,10 @@ export function ScreenClient({ project }: { project: ScreenProjectData }) {
   const [phase, setPhase] = useState<ScreenPhase>("loading");
   const [sessionState, setSessionState] = useState<Record<string, unknown>>({});
   const [errorMessage, setErrorMessage] = useState("");
-  const transportRef = useRef(
-    sseTransportFactory.create(window.location.origin)
-  );
+  const transportRef = useRef<ReturnType<typeof sseTransportFactory.create> | null>(null);
+  if (transportRef.current === null && typeof window !== "undefined") {
+    transportRef.current = sseTransportFactory.create(window.location.origin);
+  }
 
   const GameComponent = useGameComponent(project.gameId);
 
@@ -89,7 +90,7 @@ export function ScreenClient({ project }: { project: ScreenProjectData }) {
         if (!cancelled) {
           setSessionState(data.state as Record<string, unknown>);
 
-          const transport = transportRef.current;
+          const transport = transportRef.current!;
           transport.connect(sid);
           transport.subscribe((state: StatePayload) => {
             setSessionState(state as Record<string, unknown>);
@@ -115,12 +116,12 @@ export function ScreenClient({ project }: { project: ScreenProjectData }) {
   useEffect(() => {
     const transport = transportRef.current;
     return () => {
-      transport.disconnect();
+      transport?.disconnect();
     };
   }, []);
 
   const handleAction = useCallback((action: GameAction) => {
-    transportRef.current.sendAction({ ...action }).catch(() => undefined);
+    transportRef.current?.sendAction({ ...action }).catch(() => undefined);
   }, []);
 
   const baseUrl = typeof window === "undefined" ? "" : window.location.origin;
