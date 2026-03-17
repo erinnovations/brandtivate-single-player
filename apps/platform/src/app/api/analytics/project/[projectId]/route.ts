@@ -7,6 +7,15 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { ensureDb } from "../../../../../lib/db";
 
+type TimeInterval = "1d" | "1h" | "15m" | "5m";
+
+const INTERVAL_MINUTES: Record<TimeInterval, number | null> = {
+  "1d": null,
+  "1h": 60,
+  "15m": 15,
+  "5m": 5,
+};
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ projectId: string }> }
@@ -21,7 +30,9 @@ export async function GET(
   const { searchParams } = request.nextUrl;
   const from = searchParams.get("from");
   const to = searchParams.get("to");
-  const interval = searchParams.get("interval") || "1d"; // 5m, 15m, 1h, 1d
+  const rawInterval = searchParams.get("interval") || "1d";
+  const interval: TimeInterval =
+    rawInterval in INTERVAL_MINUTES ? (rawInterval as TimeInterval) : "1d";
 
   await ensureDb();
 
@@ -65,59 +76,49 @@ export async function GET(
   // Total plays
   const totalPlays = sessions.length;
 
-  // Unique players (by email or by session count if no lead data)
+  // Single pass: collect unique emails, time buckets, and prize distribution
   const emailSet = new Set<string>();
   let hasLeadData = 0;
+  const playsByBucket: Record<string, number> = {};
+  const prizeMap: Record<string, number> = {};
+  const bucketMinutes = INTERVAL_MINUTES[interval];
+
   for (const s of sessions) {
     // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped doc
     const sess = s as any;
+
+    // Emails
     if (sess.leadData?.email) {
       emailSet.add(sess.leadData.email);
       hasLeadData++;
     }
-  }
-  const uniquePlayers = emailSet.size || totalPlays;
 
-  // Lead capture conversion rate
-  const leadCaptureRate =
-    totalPlays > 0 ? Math.round((hasLeadData / totalPlays) * 100) : 0;
-
-  // Plays over time (group by interval bucket)
-  function getBucketKey(date: Date, iv: string): string {
-    if (iv === "1d") {
-      return date.toISOString().slice(0, 10);
+    // Time bucket
+    const date = new Date(sess.playedAt);
+    let bucketKey: string;
+    if (bucketMinutes == null) {
+      bucketKey = date.toISOString().slice(0, 10);
+    } else {
+      const bucketMs =
+        Math.floor(date.getTime() / (bucketMinutes * 60_000)) *
+        (bucketMinutes * 60_000);
+      bucketKey = new Date(bucketMs).toISOString();
     }
-    let minutes: number;
-    if (iv === "5m") minutes = 5;
-    else if (iv === "15m") minutes = 15;
-    else if (iv === "1h") minutes = 60;
-    else return date.toISOString().slice(0, 10);
-    const ms = date.getTime();
-    const bucketMs = Math.floor(ms / (minutes * 60 * 1000)) * (minutes * 60 * 1000);
-    return new Date(bucketMs).toISOString();
-  }
+    playsByBucket[bucketKey] = (playsByBucket[bucketKey] ?? 0) + 1;
 
-  const playsByBucket: Record<string, number> = {};
-  for (const s of sessions) {
-    // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped doc
-    const sess = s as any;
-    const key = getBucketKey(new Date(sess.playedAt), interval);
-    playsByBucket[key] = (playsByBucket[key] ?? 0) + 1;
-  }
-  const playsOverTime = Object.entries(playsByBucket).map(([date, plays]) => ({
-    date,
-    plays,
-  }));
-
-  // Prize distribution breakdown
-  const prizeMap: Record<string, number> = {};
-  for (const s of sessions) {
-    // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped doc
-    const sess = s as any;
+    // Prize
     const prizeName =
       sess.outcome?.prizeName || sess.outcome?.label || "No Prize";
     prizeMap[prizeName] = (prizeMap[prizeName] ?? 0) + 1;
   }
+
+  const uniquePlayers = emailSet.size || totalPlays;
+  const leadCaptureRate =
+    totalPlays > 0 ? Math.round((hasLeadData / totalPlays) * 100) : 0;
+  const playsOverTime = Object.entries(playsByBucket).map(([date, plays]) => ({
+    date,
+    plays,
+  }));
   const prizeDistribution = Object.entries(prizeMap).map(([name, count]) => ({
     count,
     name,

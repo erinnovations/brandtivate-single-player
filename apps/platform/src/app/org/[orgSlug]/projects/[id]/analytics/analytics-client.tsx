@@ -66,6 +66,8 @@ interface ProjectAnalyticsClientProps {
   };
 }
 
+type TimeInterval = "1d" | "1h" | "15m" | "5m";
+
 const PIE_COLORS = [
   "var(--color-chart-1)",
   "var(--color-chart-2)",
@@ -82,7 +84,7 @@ export function ProjectAnalyticsClient({
   const [loading, setLoading] = useState(true);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [chartInterval, setChartInterval] = useState("1d");
+  const [chartInterval, setChartInterval] = useState<TimeInterval>("1d");
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchAnalytics = useCallback(async () => {
