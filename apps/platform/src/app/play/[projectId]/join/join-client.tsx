@@ -4,16 +4,10 @@ import { createTranslator } from "@brandtivate/i18n/translate";
 import type { Locale } from "@brandtivate/i18n/types";
 import { JoinMode } from "@brandtivate/modes/join";
 import { TestModeWatermark } from "@brandtivate/modes/test-mode-watermark";
-import type { Branding, Mode } from "@brandtivate/shared-types/types";
+import type { Branding, LeadField, Mode } from "@brandtivate/shared-types/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-interface LeadField {
-  enabled: boolean;
-  key: string;
-  required: boolean;
-}
-
-interface JoinProjectData {
+export interface JoinProjectData {
   branding: Branding;
   isDraft: boolean;
   leadCapture: {

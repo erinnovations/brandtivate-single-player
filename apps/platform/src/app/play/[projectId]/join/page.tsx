@@ -1,31 +1,12 @@
 import { Activation } from "@brandtivate/db/schemas/activation";
 import { Project } from "@brandtivate/db/schemas/project";
-import type { Branding, Mode } from "@brandtivate/shared-types/types";
+import type { Branding, LeadField, Mode } from "@brandtivate/shared-types/types";
 import type { Model } from "mongoose";
 import { notFound } from "next/navigation";
 
 import { ensureDb } from "../../../../lib/db";
 import { gameRegistry } from "../../../../lib/game-registry";
-import { JoinClient } from "./join-client";
-
-interface LeadField {
-  enabled: boolean;
-  key: string;
-  required: boolean;
-}
-
-interface JoinProjectData {
-  branding: Branding;
-  isDraft: boolean;
-  leadCapture: {
-    enabled: boolean;
-    fields: LeadField[];
-  };
-  locale: string;
-  mode: Mode;
-  name: string;
-  projectId: string;
-}
+import { JoinClient, type JoinProjectData } from "./join-client";
 
 export default async function JoinPage({
   params,

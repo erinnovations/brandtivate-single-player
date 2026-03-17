@@ -5,7 +5,7 @@ import { createTranslator } from "@brandtivate/i18n/translate";
 import type { Locale } from "@brandtivate/i18n/types";
 import { ControlMode } from "@brandtivate/modes/control";
 import { TestModeWatermark } from "@brandtivate/modes/test-mode-watermark";
-import type { Branding, Mode } from "@brandtivate/shared-types/types";
+import type { Branding, LeadField, Mode } from "@brandtivate/shared-types/types";
 import type { StatePayload } from "@brandtivate/transport/adapter";
 import { sseTransportFactory } from "@brandtivate/transport/sse";
 import {
@@ -17,13 +17,7 @@ import {
   useState,
 } from "react";
 
-interface LeadField {
-  enabled: boolean;
-  key: string;
-  required: boolean;
-}
-
-interface ControlProjectData {
+export interface ControlProjectData {
   audio: Record<string, unknown>;
   branding: Branding;
   content: Record<string, unknown>;

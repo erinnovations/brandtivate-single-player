@@ -1,36 +1,12 @@
 import { Activation } from "@brandtivate/db/schemas/activation";
 import { Project } from "@brandtivate/db/schemas/project";
-import type { Branding, Mode } from "@brandtivate/shared-types/types";
+import type { Branding, LeadField, Mode } from "@brandtivate/shared-types/types";
 import type { Model } from "mongoose";
 import { notFound } from "next/navigation";
 
 import { ensureDb } from "../../../lib/db";
 import { gameRegistry } from "../../../lib/game-registry";
-import { PlayClient } from "./play-client";
-
-interface LeadField {
-  enabled: boolean;
-  key: string;
-  required: boolean;
-}
-
-interface ProjectData {
-  audio: Record<string, unknown>;
-  branding: Branding;
-  content: Record<string, unknown>;
-  gameId: string;
-  isDraft: boolean;
-  leadCapture: {
-    enabled: boolean;
-    fields: LeadField[];
-  };
-  locale: string;
-  mode: Mode;
-  name: string;
-  projectId: string;
-  settings: Record<string, unknown>;
-  theme: Record<string, unknown>;
-}
+import { PlayClient, type ProjectData } from "./play-client";
 
 export default async function PlayPage({
   params,
