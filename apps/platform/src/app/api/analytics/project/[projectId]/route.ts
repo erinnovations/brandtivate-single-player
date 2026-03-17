@@ -115,7 +115,7 @@ export async function GET(
     // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped doc
     const sess = s as any;
     const prizeName =
-      sess.outcome?.prizeName ?? sess.outcome?.label ?? "No Prize";
+      sess.outcome?.prizeName || sess.outcome?.label || "No Prize";
     prizeMap[prizeName] = (prizeMap[prizeName] ?? 0) + 1;
   }
   const prizeDistribution = Object.entries(prizeMap).map(([name, count]) => ({
