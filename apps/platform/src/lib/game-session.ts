@@ -104,9 +104,6 @@ class GameSessionManager {
 
     session.state = result.state as Record<string, unknown>;
 
-    // Persist updated state
-    await this.persistSession(sessionId, session);
-
     // Capture leadData from the spin action for later use in recordPlay
     if (action.type === "spin") {
       const spinPayload = (action.payload ?? {}) as Record<string, unknown>;
@@ -114,6 +111,9 @@ class GameSessionManager {
         session.lastLeadData = spinPayload.leadData as Record<string, unknown>;
       }
     }
+
+    // Persist updated state
+    await this.persistSession(sessionId, session);
 
     // Schedule server-side spin auto-complete timeout
     if (action.type === "spin") {
