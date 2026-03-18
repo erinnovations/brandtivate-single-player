@@ -4,6 +4,7 @@ import { Project } from "@brandtivate/db/schemas/project";
 import type { Model } from "mongoose";
 import { redirect } from "next/navigation";
 
+import { fetchProjectAnalytics } from "../../../../../../lib/analytics";
 import { ensureDb } from "../../../../../../lib/db";
 import { ProjectAnalyticsClient } from "./analytics-client";
 
@@ -52,11 +53,15 @@ export default async function ProjectAnalyticsPage({
     redirect(`/org/${orgSlug}/projects`);
   }
 
+  const projectId = String(project._id);
+  const initialData = await fetchProjectAnalytics(projectId);
+
   return (
     <ProjectAnalyticsClient
+      initialData={initialData}
       orgSlug={orgSlug}
       project={{
-        _id: String(project._id),
+        _id: projectId,
         gameId: project.gameId as string,
         name: project.name as string,
         status: project.status as string,

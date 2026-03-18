@@ -11,7 +11,6 @@ import {
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { useFetch } from "../../../../../hooks/use-fetch";
 import { CREDIT_PACKS } from "../../../../../lib/constants/credit-packs";
 
 interface Transaction {
@@ -21,20 +20,20 @@ interface Transaction {
   type: string;
 }
 
-interface BillingData {
+interface BillingClientProps {
   balance: number;
-  total: number;
+  orgId: string;
+  orgSlug: string;
   transactions: Transaction[];
 }
 
-interface BillingClientProps {
-  orgId: string;
-  orgSlug: string;
-}
-
-export function BillingClient({ orgId, orgSlug }: BillingClientProps) {
+export function BillingClient({
+  balance,
+  orgId,
+  orgSlug,
+  transactions,
+}: BillingClientProps) {
   const searchParams = useSearchParams();
-  const { data, error: fetchError, loading } = useFetch<BillingData>(`/api/orgs/${orgId}/billing`);
   const [purchasing, setPurchasing] = useState<string | null>(null);
   const [error, setError] = useState("");
 
@@ -73,14 +72,6 @@ export function BillingClient({ orgId, orgSlug }: BillingClientProps) {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="mt-6 text-muted-foreground text-sm">
-        Loading billing data...
-      </div>
-    );
-  }
-
   return (
     <div className="mt-6 flex flex-col gap-6">
       {success && (
@@ -93,7 +84,7 @@ export function BillingClient({ orgId, orgSlug }: BillingClientProps) {
           Payment was canceled.
         </div>
       )}
-      {(error || fetchError) && <p className="text-destructive text-sm">{error || fetchError}</p>}
+      {error && <p className="text-destructive text-sm">{error}</p>}
 
       <Card>
         <CardHeader>
@@ -103,9 +94,7 @@ export function BillingClient({ orgId, orgSlug }: BillingClientProps) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="font-bold text-4xl tracking-tight">
-            {data?.balance ?? 0}
-          </div>
+          <div className="font-bold text-4xl tracking-tight">{balance}</div>
           <p className="mt-1 text-muted-foreground text-sm">
             credits available
           </p>
@@ -152,9 +141,9 @@ export function BillingClient({ orgId, orgSlug }: BillingClientProps) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {data?.transactions.length ? (
+          {transactions.length ? (
             <div className="flex flex-col gap-2">
-              {data.transactions.map((tx) => (
+              {transactions.map((tx) => (
                 <div
                   className="flex items-center justify-between border-b py-2 last:border-0"
                   key={`${tx.createdAt}-${tx.type}-${tx.amount}`}

@@ -20,39 +20,22 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useFetch } from "../../../../../../hooks/use-fetch";
+import type { ProjectAnalyticsData } from "../../../../../../lib/analytics";
 import {
   PlaysOverTimeChart,
   PrizeDistributionChart,
 } from "../../../_analytics/charts";
 import {
-  AnalyticsError,
   AnalyticsLoading,
   DateRangeFilter,
   SummaryStatCard,
 } from "../../../_analytics/components";
 import { useDateFilter } from "../../../_analytics/use-date-filter";
 
-interface ActivationStat {
-  _id: string;
-  activeHours: number;
-  expiresAt: string;
-  includedPlays: number;
-  overage: number;
-  playCount: number;
-  startsAt: string;
-  status: string;
-}
-
-interface AnalyticsData {
-  activationStats: ActivationStat[];
-  leadCaptureRate: number;
-  playsOverTime: Array<{ date: string; plays: number }>;
-  prizeDistribution: Array<{ count: number; name: string }>;
-  totalPlays: number;
-  uniquePlayers: number;
-}
+type TimeInterval = "1d" | "1h" | "15m" | "5m";
 
 interface ProjectAnalyticsClientProps {
+  initialData: ProjectAnalyticsData;
   orgSlug: string;
   project: {
     _id: string;
@@ -62,9 +45,8 @@ interface ProjectAnalyticsClientProps {
   };
 }
 
-type TimeInterval = "1d" | "1h" | "15m" | "5m";
-
 export function ProjectAnalyticsClient({
+  initialData,
   orgSlug,
   project,
 }: ProjectAnalyticsClientProps) {
@@ -83,8 +65,15 @@ export function ProjectAnalyticsClient({
     url: dateUrl,
   } = useDateFilter(baseUrl);
 
-  const url = `${dateUrl}${dateUrl.includes("?") ? "&" : "?"}interval=${chartInterval}`;
-  const { data, loading, refetch } = useFetch<AnalyticsData>(url);
+  const hasFilters = dateFrom !== "" || dateTo !== "" || chartInterval !== "1d";
+  const fetchUrl = hasFilters
+    ? `${dateUrl}${dateUrl.includes("?") ? "&" : "?"}interval=${chartInterval}`
+    : null;
+  const {
+    data: fetchedData,
+    loading,
+    refetch,
+  } = useFetch<ProjectAnalyticsData>(fetchUrl);
 
   // Real-time updates every 30s for active projects
   useEffect(() => {
@@ -118,13 +107,11 @@ export function ProjectAnalyticsClient({
     );
   }
 
-  if (loading) {
+  if (hasFilters && loading) {
     return <AnalyticsLoading />;
   }
 
-  if (!data) {
-    return <AnalyticsError />;
-  }
+  const data = fetchedData ?? initialData;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6">

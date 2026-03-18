@@ -10,49 +10,39 @@ import {
 import { BarChart3, TrendingUp, Zap } from "lucide-react";
 import Link from "next/link";
 import { useFetch } from "../../../../hooks/use-fetch";
+import type { OrgAnalyticsData } from "../../../../lib/analytics";
 import { CreditUsageChart, PlaysOverTimeChart } from "../_analytics/charts";
 import {
-  AnalyticsError,
   AnalyticsLoading,
   DateRangeFilter,
   SummaryStatCard,
 } from "../_analytics/components";
 import { useDateFilter } from "../_analytics/use-date-filter";
 
-interface OrgAnalyticsData {
-  creditUsageOverTime: Array<{ credits: number; date: string }>;
-  playsOverTime: Array<{ date: string; plays: number }>;
-  projectStats: Array<{
-    _id: string;
-    gameId: string;
-    name: string;
-    plays: number;
-    status: string;
-  }>;
-  totalPlays: number;
-}
-
 interface OrgAnalyticsClientProps {
+  initialData: OrgAnalyticsData;
   orgId: string;
   orgSlug: string;
 }
 
 export function OrgAnalyticsClient({
+  initialData,
   orgId,
   orgSlug,
 }: OrgAnalyticsClientProps) {
   const { clearDates, dateFrom, dateTo, setDateFrom, setDateTo, url } =
     useDateFilter(`/api/analytics/org/${orgId}`);
 
-  const { data, loading } = useFetch<OrgAnalyticsData>(url);
+  const hasFilters = dateFrom !== "" || dateTo !== "";
+  const { data: fetchedData, loading } = useFetch<OrgAnalyticsData>(
+    hasFilters ? url : null
+  );
 
-  if (loading) {
+  if (hasFilters && loading) {
     return <AnalyticsLoading />;
   }
 
-  if (!data) {
-    return <AnalyticsError />;
-  }
+  const data = fetchedData ?? initialData;
 
   const sortedProjects = [...data.projectStats].sort(
     (a, b) => b.plays - a.plays
