@@ -2,17 +2,12 @@
 
 import * as Phaser from "phaser";
 import { useCallback, useEffect, useRef } from "react";
-import type { PhaserGameConfig } from "./types";
+import type { BridgeAction, PhaserBridgeData, PhaserGameConfig } from "./types";
 import { BRIDGE_KEYS } from "./types";
 
-interface PhaserWrapperProps {
+interface PhaserWrapperProps extends PhaserBridgeData {
   className?: string;
   gameConfig: PhaserGameConfig;
-  gameProps: Record<string, unknown>;
-  onAction: (action: {
-    payload?: Record<string, unknown>;
-    type: string;
-  }) => void;
 }
 
 /**
@@ -20,6 +15,9 @@ interface PhaserWrapperProps {
  *
  * Uses a custom Scene subclass that injects bridge data via the
  * callbacks config, ensuring data is available before scene.create().
+ *
+ * NOTE: `gameConfig` must be referentially stable (e.g. via useMemo)
+ * — a new reference will destroy and recreate the entire Phaser game.
  */
 export function PhaserWrapper({
   className,
@@ -35,12 +33,9 @@ export function PhaserWrapper({
   onActionRef.current = onAction;
   gamePropsRef.current = gameProps;
 
-  const stableOnAction = useCallback(
-    (action: { payload?: Record<string, unknown>; type: string }) => {
-      onActionRef.current(action);
-    },
-    []
-  );
+  const stableOnAction = useCallback((action: BridgeAction) => {
+    onActionRef.current(action);
+  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -90,7 +85,7 @@ export function PhaserWrapper({
       return;
     }
     game.registry.set(BRIDGE_KEYS.GAME_PROPS, gameProps);
-    game.events.emit("bridgeUpdate", gameProps);
+    game.events.emit(BRIDGE_KEYS.BRIDGE_UPDATE, gameProps);
   }, [gameProps]);
 
   return (

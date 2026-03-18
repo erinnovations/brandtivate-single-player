@@ -1,3 +1,4 @@
+import type { BridgeAction } from "@brandtivate/game-engine-phaser/types";
 import { BRIDGE_KEYS } from "@brandtivate/game-engine-phaser/types";
 import type { Branding } from "@brandtivate/shared-types/types";
 import * as Phaser from "phaser";
@@ -41,7 +42,7 @@ export class WheelScene extends Phaser.Scene {
     this.positionElements();
 
     // Listen for bridge updates (props changed from React)
-    this.game.events.on("bridgeUpdate", () => {
+    this.game.events.on(BRIDGE_KEYS.BRIDGE_UPDATE, () => {
       this.drawWheel();
       this.drawPointer();
       this.positionElements();
@@ -62,14 +63,10 @@ export class WheelScene extends Phaser.Scene {
     return this.game.registry.get(BRIDGE_KEYS.GAME_PROPS) as WheelGameProps;
   }
 
-  private getOnAction(): (action: {
-    payload?: Record<string, unknown>;
-    type: string;
-  }) => void {
-    return this.game.registry.get(BRIDGE_KEYS.ON_ACTION) as (action: {
-      payload?: Record<string, unknown>;
-      type: string;
-    }) => void;
+  private getOnAction(): (action: BridgeAction) => void {
+    return this.game.registry.get(
+      BRIDGE_KEYS.ON_ACTION,
+    ) as (action: BridgeAction) => void;
   }
 
   private getWheelRadius(): number {
