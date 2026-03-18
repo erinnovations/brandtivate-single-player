@@ -1,16 +1,17 @@
 import { auth, clerkClient, currentUser } from "@clerk/nextjs/server";
 
-import type {
-  AuthAdapter,
-  AuthMembership,
-  AuthOrg,
-  AuthRole,
-  AuthSession,
-  AuthUser,
-  CreateOrgParams,
-  InviteMemberParams,
-  OAuthProvider,
-  UpdateMemberRoleParams,
+import {
+  type AuthAdapter,
+  type AuthMembership,
+  type AuthOrg,
+  type AuthRole,
+  type AuthSession,
+  type AuthUser,
+  type CreateOrgParams,
+  type InviteMemberParams,
+  OAUTH_PROVIDERS,
+  ROLE_HIERARCHY,
+  type UpdateMemberRoleParams,
 } from "./adapter";
 
 function mapClerkRole(role: string): AuthRole {
@@ -25,6 +26,34 @@ function mapClerkRole(role: string): AuthRole {
 
 function toClerkRole(role: AuthRole): string {
   return `org:${role}`;
+}
+
+function mapClerkUser(user: {
+  emailAddresses: { emailAddress: string }[];
+  firstName: string | null;
+  id: string;
+  imageUrl: string;
+  lastName: string | null;
+}): AuthUser {
+  return {
+    id: user.id,
+    email: user.emailAddresses[0]?.emailAddress ?? "",
+    firstName: user.firstName,
+    lastName: user.lastName,
+    imageUrl: user.imageUrl,
+  };
+}
+
+function mapClerkOrg(
+  org: { id: string; imageUrl: string; name: string; slug: string | null },
+  fallbackSlug = ""
+): AuthOrg {
+  return {
+    id: org.id,
+    name: org.name,
+    slug: org.slug ?? fallbackSlug,
+    imageUrl: org.imageUrl,
+  };
 }
 
 export const clerkAdapter: AuthAdapter = {
@@ -46,26 +75,14 @@ export const clerkAdapter: AuthAdapter = {
     if (!user) {
       return null;
     }
-    return {
-      id: user.id,
-      email: user.emailAddresses[0]?.emailAddress ?? "",
-      firstName: user.firstName,
-      lastName: user.lastName,
-      imageUrl: user.imageUrl,
-    };
+    return mapClerkUser(user);
   },
 
   async getUserById(userId: string): Promise<AuthUser | null> {
     const client = await clerkClient();
     try {
       const user = await client.users.getUser(userId);
-      return {
-        id: user.id,
-        email: user.emailAddresses[0]?.emailAddress ?? "",
-        firstName: user.firstName,
-        lastName: user.lastName,
-        imageUrl: user.imageUrl,
-      };
+      return mapClerkUser(user);
     } catch {
       return null;
     }
@@ -79,8 +96,8 @@ export const clerkAdapter: AuthAdapter = {
     return "/sign-up";
   },
 
-  getOAuthProviders(): OAuthProvider[] {
-    return ["google", "microsoft", "linkedin"];
+  getOAuthProviders() {
+    return [...OAUTH_PROVIDERS];
   },
 
   async createOrg(params: CreateOrgParams): Promise<AuthOrg> {
@@ -90,12 +107,7 @@ export const clerkAdapter: AuthAdapter = {
       slug: params.slug,
       createdBy: params.createdBy,
     });
-    return {
-      id: org.id,
-      name: org.name,
-      slug: org.slug ?? params.slug,
-      imageUrl: org.imageUrl,
-    };
+    return mapClerkOrg(org, params.slug);
   },
 
   async getOrg(orgId: string): Promise<AuthOrg | null> {
@@ -104,12 +116,7 @@ export const clerkAdapter: AuthAdapter = {
       const org = await client.organizations.getOrganization({
         organizationId: orgId,
       });
-      return {
-        id: org.id,
-        name: org.name,
-        slug: org.slug ?? "",
-        imageUrl: org.imageUrl,
-      };
+      return mapClerkOrg(org);
     } catch {
       return null;
     }
@@ -121,12 +128,7 @@ export const clerkAdapter: AuthAdapter = {
       const memberships = await client.users.getOrganizationMembershipList({
         userId,
       });
-      return memberships.data.map((m) => ({
-        id: m.organization.id,
-        name: m.organization.name,
-        slug: m.organization.slug ?? "",
-        imageUrl: m.organization.imageUrl,
-      }));
+      return memberships.data.map((m) => mapClerkOrg(m.organization));
     } catch {
       return [];
     }
@@ -188,7 +190,6 @@ export const clerkAdapter: AuthAdapter = {
     }
 
     const memberRole = mapClerkRole(membership.role);
-    const roleHierarchy: AuthRole[] = ["operator", "creator", "admin"];
-    return roleHierarchy.indexOf(memberRole) >= roleHierarchy.indexOf(role);
+    return ROLE_HIERARCHY.indexOf(memberRole) >= ROLE_HIERARCHY.indexOf(role);
   },
 };

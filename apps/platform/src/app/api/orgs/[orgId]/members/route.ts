@@ -1,4 +1,4 @@
-import type { AuthRole } from "@brandtivate/auth/adapter";
+import { type AuthRole, AUTH_ROLES } from "@brandtivate/auth/adapter";
 import { clerkAdapter } from "@brandtivate/auth/clerk";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -67,8 +67,7 @@ export async function POST(
   }
 
   const role = body.role ?? "operator";
-  const validRoles: AuthRole[] = ["admin", "creator", "operator"];
-  if (!validRoles.includes(role)) {
+  if (!AUTH_ROLES.includes(role)) {
     return NextResponse.json({ error: "Invalid role" }, { status: 400 });
   }
 

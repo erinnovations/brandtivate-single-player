@@ -23,14 +23,17 @@ interface AssetConfig {
   projectId?: string;
 }
 
-type ImageMimeType =
-  | "image/jpeg"
-  | "image/png"
-  | "image/svg+xml"
-  | "image/webp";
+const IMAGE_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/svg+xml",
+  "image/webp",
+] as const;
 
-type AudioMimeType = "audio/mpeg" | "audio/ogg" | "audio/wav";
+const AUDIO_MIME_TYPES = ["audio/mpeg", "audio/ogg", "audio/wav"] as const;
 
+type ImageMimeType = (typeof IMAGE_MIME_TYPES)[number];
+type AudioMimeType = (typeof AUDIO_MIME_TYPES)[number];
 type AllowedMimeType = AudioMimeType | ImageMimeType;
 
 export type {
@@ -41,3 +44,4 @@ export type {
   UploadOptions,
   UploadResult,
 };
+export { AUDIO_MIME_TYPES, IMAGE_MIME_TYPES };

@@ -1,4 +1,4 @@
-import type { AuthRole } from "@brandtivate/auth/adapter";
+import { type AuthRole, AUTH_ROLES } from "@brandtivate/auth/adapter";
 import { clerkAdapter } from "@brandtivate/auth/clerk";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -24,8 +24,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Role is required" }, { status: 400 });
   }
 
-  const validRoles: AuthRole[] = ["admin", "creator", "operator"];
-  if (!validRoles.includes(body.role)) {
+  if (!AUTH_ROLES.includes(body.role)) {
     return NextResponse.json({ error: "Invalid role" }, { status: 400 });
   }
 

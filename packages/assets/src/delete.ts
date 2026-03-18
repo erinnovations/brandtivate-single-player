@@ -1,5 +1,5 @@
-import { Storage } from "@google-cloud/storage";
 import type { AssetConfig } from "./types";
+import { createStorageClient } from "./upload";
 
 const TRAILING_SLASHES = /\/+$/;
 
@@ -23,15 +23,7 @@ async function deleteAsset(config: AssetConfig, cdnUrl: string): Promise<void> {
     );
   }
 
-  const options: ConstructorParameters<typeof Storage>[0] = {};
-  if (config.projectId) {
-    options.projectId = config.projectId;
-  }
-  if (config.keyFilePath) {
-    options.keyFilename = config.keyFilePath;
-  }
-
-  const storage = new Storage(options);
+  const storage = createStorageClient(config);
   const bucket = storage.bucket(config.bucketName);
   await bucket.file(objectKey).delete();
 }

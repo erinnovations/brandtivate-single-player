@@ -1,17 +1,11 @@
 import type { AllowedMimeType } from "./types";
+import { AUDIO_MIME_TYPES, IMAGE_MIME_TYPES } from "./types";
 
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/svg+xml",
-  "image/webp",
-]);
-
-const ALLOWED_AUDIO_TYPES = new Set(["audio/mpeg", "audio/ogg", "audio/wav"]);
-
-const ALLOWED_MIME_TYPES: Set<string> = new Set([
-  ...ALLOWED_IMAGE_TYPES,
-  ...ALLOWED_AUDIO_TYPES,
+const ALLOWED_IMAGE_TYPES = new Set<string>(IMAGE_MIME_TYPES);
+const ALLOWED_AUDIO_TYPES = new Set<string>(AUDIO_MIME_TYPES);
+const ALLOWED_MIME_TYPES = new Set<string>([
+  ...IMAGE_MIME_TYPES,
+  ...AUDIO_MIME_TYPES,
 ]);
 
 /** Max file size: 10 MB for images, 20 MB for audio */

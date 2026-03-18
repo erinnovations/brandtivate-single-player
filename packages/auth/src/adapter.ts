@@ -1,4 +1,14 @@
-export type AuthRole = "admin" | "creator" | "operator";
+export const AUTH_ROLES = ["admin", "creator", "operator"] as const;
+export type AuthRole = (typeof AUTH_ROLES)[number];
+
+export const OAUTH_PROVIDERS = ["google", "microsoft", "linkedin"] as const;
+export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
+
+export const ROLE_HIERARCHY: readonly AuthRole[] = [
+  "operator",
+  "creator",
+  "admin",
+] as const;
 
 export interface AuthUser {
   email: string;
@@ -27,8 +37,6 @@ export interface AuthMembership {
   role: AuthRole;
   userId: string;
 }
-
-export type OAuthProvider = "google" | "microsoft" | "linkedin";
 
 export interface CreateOrgParams {
   createdBy: string;

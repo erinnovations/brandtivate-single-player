@@ -68,4 +68,4 @@ async function uploadAsset(
   };
 }
 
-export { buildCdnUrl, generateObjectKey, uploadAsset };
+export { buildCdnUrl, createStorageClient, generateObjectKey, uploadAsset };
