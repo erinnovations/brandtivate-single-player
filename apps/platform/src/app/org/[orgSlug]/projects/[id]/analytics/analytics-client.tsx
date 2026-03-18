@@ -8,35 +8,29 @@ import {
   CardHeader,
   CardTitle,
 } from "@brandtivate/ui/components/card";
-import { Input } from "@brandtivate/ui/components/input";
-import { Label } from "@brandtivate/ui/components/label";
 import {
   ArrowLeft,
   BarChart3,
   Download,
-  Loader2,
   RefreshCw,
   Target,
   Trophy,
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-
+import { useEffect, useMemo, useState } from "react";
 import { useFetch } from "../../../../../../hooks/use-fetch";
 import {
-  CartesianGrid,
-  Cell,
-  Legend,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+  PlaysOverTimeChart,
+  PrizeDistributionChart,
+} from "../../../_analytics/charts";
+import {
+  AnalyticsError,
+  AnalyticsLoading,
+  DateRangeFilter,
+  SummaryStatCard,
+} from "../../../_analytics/components";
+import { useDateFilter } from "../../../_analytics/use-date-filter";
 
 interface ActivationStat {
   _id: string;
@@ -70,47 +64,33 @@ interface ProjectAnalyticsClientProps {
 
 type TimeInterval = "1d" | "1h" | "15m" | "5m";
 
-const PIE_COLORS = [
-  "var(--color-chart-1)",
-  "var(--color-chart-2)",
-  "var(--color-chart-3)",
-  "var(--color-chart-4)",
-  "var(--color-chart-5)",
-];
-
 export function ProjectAnalyticsClient({
   orgSlug,
   project,
 }: ProjectAnalyticsClientProps) {
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
   const [chartInterval, setChartInterval] = useState<TimeInterval>("1d");
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const url = useMemo(() => {
-    const params = new URLSearchParams();
-    if (dateFrom) {
-      params.set("from", dateFrom);
-    }
-    if (dateTo) {
-      params.set("to", dateTo);
-    }
-    params.set("interval", chartInterval);
-    const qs = params.toString();
-    return `/api/analytics/project/${project._id}${qs ? `?${qs}` : ""}`;
-  }, [project._id, dateFrom, dateTo, chartInterval]);
+  const baseUrl = useMemo(
+    () => `/api/analytics/project/${project._id}`,
+    [project._id]
+  );
+  const {
+    clearDates,
+    dateFrom,
+    dateTo,
+    setDateFrom,
+    setDateTo,
+    url: dateUrl,
+  } = useDateFilter(baseUrl);
 
+  const url = `${dateUrl}${dateUrl.includes("?") ? "&" : "?"}interval=${chartInterval}`;
   const { data, loading, refetch } = useFetch<AnalyticsData>(url);
 
   // Real-time updates every 30s for active projects
   useEffect(() => {
     if (project.status === "active") {
-      intervalRef.current = setInterval(refetch, 30_000);
-      return () => {
-        if (intervalRef.current) {
-          clearInterval(intervalRef.current);
-        }
-      };
+      const id = setInterval(refetch, 30_000);
+      return () => clearInterval(id);
     }
   }, [project.status, refetch]);
 
@@ -139,19 +119,11 @@ export function ProjectAnalyticsClient({
   }
 
   if (loading) {
-    return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <AnalyticsLoading />;
   }
 
   if (!data) {
-    return (
-      <div className="p-8 text-center text-muted-foreground">
-        Failed to load analytics data.
-      </div>
-    );
+    return <AnalyticsError />;
   }
 
   return (
@@ -175,11 +147,7 @@ export function ProjectAnalyticsClient({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            onClick={refetch}
-            size="sm"
-            variant="outline"
-          >
+          <Button onClick={refetch} size="sm" variant="outline">
             <RefreshCw className="mr-1 h-3 w-3" />
             Refresh
           </Button>
@@ -198,99 +166,44 @@ export function ProjectAnalyticsClient({
         </div>
       </div>
 
-      {/* Date Range Filter */}
-      <Card>
-        <CardContent className="flex items-end gap-4 pt-4">
-          <div className="space-y-1">
-            <Label htmlFor="date-from">From</Label>
-            <Input
-              id="date-from"
-              onChange={(e) => setDateFrom(e.target.value)}
-              type="date"
-              value={dateFrom}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="date-to">To</Label>
-            <Input
-              id="date-to"
-              onChange={(e) => setDateTo(e.target.value)}
-              type="date"
-              value={dateTo}
-            />
-          </div>
-          <Button
-            onClick={() => {
-              setDateFrom("");
-              setDateTo("");
-            }}
-            size="sm"
-            variant="ghost"
-          >
-            Clear
-          </Button>
-        </CardContent>
-      </Card>
+      <DateRangeFilter
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        onClear={clearDates}
+        setDateFrom={setDateFrom}
+        setDateTo={setDateTo}
+      />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="font-medium text-sm">Total Plays</CardTitle>
-            <BarChart3 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="font-bold text-2xl">
-              {data.totalPlays.toLocaleString()}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="font-medium text-sm">
-              Unique Players
-            </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="font-bold text-2xl">
-              {data.uniquePlayers.toLocaleString()}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="font-medium text-sm">
-              Lead Capture Rate
-            </CardTitle>
-            <Target className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="font-bold text-2xl">{data.leadCaptureRate}%</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="font-medium text-sm">Activations</CardTitle>
-            <Trophy className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="font-bold text-2xl">
-              {data.activationStats.length}
-            </div>
-          </CardContent>
-        </Card>
+        <SummaryStatCard
+          icon={BarChart3}
+          title="Total Plays"
+          value={data.totalPlays.toLocaleString()}
+        />
+        <SummaryStatCard
+          icon={Users}
+          title="Unique Players"
+          value={data.uniquePlayers.toLocaleString()}
+        />
+        <SummaryStatCard
+          icon={Target}
+          title="Lead Capture Rate"
+          value={`${data.leadCaptureRate}%`}
+        />
+        <SummaryStatCard
+          icon={Trophy}
+          title="Activations"
+          value={data.activationStats.length}
+        />
       </div>
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Plays Over Time */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Plays Over Time</CardTitle>
+        <PlaysOverTimeChart
+          data={data.playsOverTime}
+          interval={chartInterval}
+          intervalSelector={
             <div className="flex gap-1">
               {(["5m", "15m", "1h", "1d"] as const).map((iv) => (
                 <Button
@@ -303,107 +216,9 @@ export function ProjectAnalyticsClient({
                 </Button>
               ))}
             </div>
-          </CardHeader>
-          <CardContent>
-            {data.playsOverTime.length > 0 ? (
-              <ResponsiveContainer height={300} width="100%">
-                <LineChart data={data.playsOverTime}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="date"
-                    fontSize={12}
-                    tickFormatter={(v) => {
-                      const d = new Date(String(v));
-                      if (chartInterval === "1d") {
-                        return d.toLocaleDateString("en", {
-                          day: "numeric",
-                          month: "short",
-                        });
-                      }
-                      return d.toLocaleString("en", {
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        month: "short",
-                      });
-                    }}
-                  />
-                  <YAxis allowDecimals={false} fontSize={12} />
-                  <Tooltip
-                    labelFormatter={(v) => {
-                      const d = new Date(String(v));
-                      if (chartInterval === "1d") {
-                        return d.toLocaleDateString();
-                      }
-                      return d.toLocaleString();
-                    }}
-                  />
-                  <Line
-                    dataKey="plays"
-                    dot={false}
-                    stroke="var(--color-chart-1)"
-                    strokeWidth={2}
-                    type="monotone"
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex h-[300px] items-center justify-center text-muted-foreground text-sm">
-                No play data yet
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Prize Distribution */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Prize Distribution</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {data.prizeDistribution.length > 0 ? (
-              <ResponsiveContainer height={300} width="100%">
-                <PieChart>
-                  <Pie
-                    cx="50%"
-                    cy="50%"
-                    data={data.prizeDistribution}
-                    dataKey="count"
-                    innerRadius={60}
-                    label={({ name, percent }) =>
-                      `${name} (${((percent ?? 0) * 100).toFixed(0)}%)`
-                    }
-                    nameKey="name"
-                    outerRadius={100}
-                    paddingAngle={2}
-                  >
-                    {data.prizeDistribution.map((_, i) => (
-                      <Cell
-                        fill={PIE_COLORS[i % PIE_COLORS.length]}
-                        key={PIE_COLORS[i % PIE_COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value, _name, props) => [
-                      value,
-                      (props.payload as { name?: string })?.name ?? _name,
-                    ]}
-                  />
-                  <Legend
-                    formatter={(_value, entry) =>
-                      (entry.payload as { name?: string })?.name ?? _value
-                    }
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex h-[300px] items-center justify-center text-muted-foreground text-sm">
-                No prize data yet
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          }
+        />
+        <PrizeDistributionChart data={data.prizeDistribution} />
       </div>
 
       {/* Activation Stats Table */}
