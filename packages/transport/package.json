@@ -6,8 +6,7 @@
   "exports": {
     "./adapter": "./src/adapter.ts",
     "./sse": "./src/sse-adapter.ts",
-    "./sse/handler": "./src/sse-handler.ts",
-    "./context": "./src/context.tsx"
+    "./sse/handler": "./src/sse-handler.ts"
   },
   "scripts": {
     "lint": "biome check .",
@@ -17,10 +16,6 @@
     "@biomejs/biome": "^2.4.7",
     "@brandtivate/config-typescript": "workspace:*",
     "@types/node": "^22.15.0",
-    "@types/react": "^19.1.6",
     "typescript": "^5.8.3"
-  },
-  "peerDependencies": {
-    "react": ">=19.0.0"
   }
 }

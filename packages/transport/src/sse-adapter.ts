@@ -3,13 +3,14 @@
  * Uses EventSource for server→client state updates and HTTP POST for client→server actions.
  */
 
-import type {
-  ActionPayload,
-  StatePayload,
-  TransportAdapter,
-  TransportAdapterFactory,
-  UnsubscribeFn,
-} from "./adapter.ts";
+import {
+  type ActionPayload,
+  SSE_EVENTS,
+  type StatePayload,
+  type TransportAdapter,
+  type TransportAdapterFactory,
+  type UnsubscribeFn,
+} from "./adapter";
 
 class SseTransportAdapter implements TransportAdapter {
   private readonly baseUrl: string;
@@ -28,11 +29,9 @@ class SseTransportAdapter implements TransportAdapter {
     const url = `${this.baseUrl}/api/transport/sse?sessionId=${encodeURIComponent(sessionId)}`;
     this.eventSource = new EventSource(url);
 
-    this.eventSource.addEventListener("state", (event) => {
+    this.eventSource.addEventListener(SSE_EVENTS.STATE, (event) => {
       const state = JSON.parse(event.data) as StatePayload;
-      for (const listener of this.listeners) {
-        listener(state);
-      }
+      this.notifyListeners(state);
     });
 
     this.eventSource.addEventListener("error", () => {
@@ -67,10 +66,8 @@ class SseTransportAdapter implements TransportAdapter {
     }
 
     // Update local state from response (don't wait for SSE round-trip)
-    const newState = await response.json() as StatePayload;
-    for (const listener of this.listeners) {
-      listener(newState);
-    }
+    const newState = (await response.json()) as StatePayload;
+    this.notifyListeners(newState);
   }
 
   subscribe(callback: (state: StatePayload) => void): UnsubscribeFn {
@@ -78,6 +75,16 @@ class SseTransportAdapter implements TransportAdapter {
     return () => {
       this.listeners.delete(callback);
     };
+  }
+
+  private notifyListeners(state: StatePayload): void {
+    for (const listener of this.listeners) {
+      try {
+        listener(state);
+      } catch (error) {
+        console.error("Transport listener error:", error);
+      }
+    }
   }
 }
 

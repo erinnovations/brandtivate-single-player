@@ -3,7 +3,7 @@
  * Manages SSE connections and broadcasts state updates to connected clients.
  */
 
-import type { ActionPayload, StatePayload } from "./adapter.ts";
+import { type ActionPayload, SSE_EVENTS, type StatePayload } from "./adapter";
 
 type ActionHandler = (
   sessionId: string,
@@ -12,8 +12,9 @@ type ActionHandler = (
 
 interface SseClient {
   controller: ReadableStreamDefaultController;
-  sessionId: string;
 }
+
+const encoder = new TextEncoder();
 
 export class SseTransportHandler {
   private readonly clients = new Map<string, Set<SseClient>>();
@@ -28,11 +29,11 @@ export class SseTransportHandler {
    * Returns a Response with a ReadableStream for the SSE connection.
    */
   handleSseConnection(sessionId: string): Response {
-    const encoder = new TextEncoder();
+    let client: SseClient;
 
     const stream = new ReadableStream({
       start: (controller) => {
-        const client: SseClient = { controller, sessionId };
+        client = { controller };
 
         if (!this.clients.has(sessionId)) {
           this.clients.set(sessionId, new Set());
@@ -42,13 +43,19 @@ export class SseTransportHandler {
         // Send initial connection event
         controller.enqueue(
           encoder.encode(
-            `event: connected\ndata: ${JSON.stringify({ sessionId })}\n\n`
+            `event: ${SSE_EVENTS.CONNECTED}\ndata: ${JSON.stringify({ sessionId })}\n\n`
           )
         );
       },
       cancel: () => {
-        // Clean up when client disconnects
-        this.removeClientsBySession(sessionId);
+        // Clean up only this client, not the entire session
+        const sessionClients = this.clients.get(sessionId);
+        if (sessionClients) {
+          sessionClients.delete(client);
+          if (sessionClients.size === 0) {
+            this.clients.delete(sessionId);
+          }
+        }
       },
     });
 
@@ -83,9 +90,8 @@ export class SseTransportHandler {
       return;
     }
 
-    const encoder = new TextEncoder();
     const data = encoder.encode(
-      `event: state\ndata: ${JSON.stringify(state)}\n\n`
+      `event: ${SSE_EVENTS.STATE}\ndata: ${JSON.stringify(state)}\n\n`
     );
 
     const disconnected: SseClient[] = [];

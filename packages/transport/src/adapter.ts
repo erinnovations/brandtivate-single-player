@@ -3,6 +3,11 @@
  * Implementations can use SSE+HTTP, Socket.io, or any other transport.
  */
 
+export const SSE_EVENTS = {
+  CONNECTED: "connected",
+  STATE: "state",
+} as const;
+
 export type ActionPayload = Record<string, unknown>;
 
 export type StatePayload = Record<string, unknown>;
