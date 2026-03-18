@@ -139,16 +139,16 @@ function SelectSeparator({
   );
 }
 
+const SCROLL_BUTTON_CLASS =
+  "flex cursor-default items-center justify-center py-1";
+
 function SelectScrollUpButton({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
   return (
     <SelectPrimitive.ScrollUpButton
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className
-      )}
+      className={cn(SCROLL_BUTTON_CLASS, className)}
       data-slot="select-scroll-up-button"
       {...props}
     >
@@ -163,10 +163,7 @@ function SelectScrollDownButton({
 }: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) {
   return (
     <SelectPrimitive.ScrollDownButton
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className
-      )}
+      className={cn(SCROLL_BUTTON_CLASS, className)}
       data-slot="select-scroll-down-button"
       {...props}
     >
