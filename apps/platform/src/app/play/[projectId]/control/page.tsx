@@ -1,11 +1,11 @@
-import { Activation } from "@brandtivate/db/schemas/activation";
 import { Project } from "@brandtivate/db/schemas/project";
-import type { Branding, LeadField, Mode } from "@brandtivate/shared-types/types";
 import type { Model } from "mongoose";
 import { notFound } from "next/navigation";
 
+import { checkActivationStatus } from "../../../../lib/check-activation";
 import { ensureDb } from "../../../../lib/db";
 import { gameRegistry } from "../../../../lib/game-registry";
+import { serializeProject } from "../../../../lib/serialize-project";
 import { ControlClient, type ControlProjectData } from "./control-client";
 
 export default async function ControlPage({
@@ -27,7 +27,6 @@ export default async function ControlPage({
   }
 
   const gameId = project.gameId as string;
-  const mode = project.mode as Mode;
 
   // Verify game exists
   const game = gameRegistry.getGame(gameId);
@@ -36,33 +35,9 @@ export default async function ControlPage({
   }
 
   // Check activation status
-  // biome-ignore lint/suspicious/noExplicitAny: Mongoose model union type
-  const ActivationModel = Activation as Model<any>;
-  // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped doc
-  const activation: any = await ActivationModel.findOne({
-    projectId,
-    status: "active",
-  }).lean();
+  const isDraft = await checkActivationStatus(projectId);
 
-  const isDraft = !activation || new Date(activation.expiresAt) < new Date();
-
-  const projectData: ControlProjectData = {
-    audio: (project.audio as Record<string, unknown>) ?? {},
-    branding: (project.branding as Branding) ?? {},
-    content: (project.content as Record<string, unknown>) ?? {},
-    gameId,
-    isDraft,
-    leadCapture: (project.leadCapture as {
-      enabled: boolean;
-      fields: LeadField[];
-    }) ?? { enabled: false, fields: [] },
-    locale: (project.locale as string) ?? "en",
-    mode,
-    name: project.name as string,
-    projectId: String(project._id),
-    settings: (project.settings as Record<string, unknown>) ?? {},
-    theme: (project.theme as Record<string, unknown>) ?? {},
-  };
+  const projectData: ControlProjectData = serializeProject(project, isDraft);
 
   return <ControlClient project={projectData} />;
 }

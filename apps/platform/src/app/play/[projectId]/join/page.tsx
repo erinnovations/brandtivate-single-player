@@ -1,11 +1,12 @@
-import { Activation } from "@brandtivate/db/schemas/activation";
 import { Project } from "@brandtivate/db/schemas/project";
-import type { Branding, LeadField, Mode } from "@brandtivate/shared-types/types";
+import type { Mode } from "@brandtivate/shared-types/types";
 import type { Model } from "mongoose";
 import { notFound } from "next/navigation";
 
+import { checkActivationStatus } from "../../../../lib/check-activation";
 import { ensureDb } from "../../../../lib/db";
 import { gameRegistry } from "../../../../lib/game-registry";
+import { serializeProject } from "../../../../lib/serialize-project";
 import { JoinClient, type JoinProjectData } from "./join-client";
 
 export default async function JoinPage({
@@ -41,27 +42,24 @@ export default async function JoinPage({
   }
 
   // Check activation status
-  // biome-ignore lint/suspicious/noExplicitAny: Mongoose model union type
-  const ActivationModel = Activation as Model<any>;
-  // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped doc
-  const activation: any = await ActivationModel.findOne({
-    projectId,
-    status: "active",
-  }).lean();
+  const isDraft = await checkActivationStatus(projectId);
 
-  const isDraft = !activation || new Date(activation.expiresAt) < new Date();
-
+  const {
+    branding,
+    leadCapture,
+    locale,
+    name,
+    projectId: pid,
+    mode: m,
+  } = serializeProject(project, isDraft);
   const projectData: JoinProjectData = {
-    branding: (project.branding as Branding) ?? {},
+    branding,
     isDraft,
-    leadCapture: {
-      enabled: project.leadCapture?.enabled ?? false,
-      fields: (project.leadCapture?.fields as LeadField[]) ?? [],
-    },
-    locale: (project.locale as string) ?? "en",
-    mode,
-    name: project.name as string,
-    projectId: String(project._id),
+    leadCapture,
+    locale,
+    mode: m,
+    name,
+    projectId: pid,
   };
 
   return <JoinClient project={projectData} />;
