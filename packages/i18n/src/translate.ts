@@ -1,5 +1,7 @@
 import { platformTranslations } from "./translations";
-import type { Locale, TranslationDict } from "./types";
+import { type Locale, SUPPORTED_LOCALES, type TranslationDict } from "./types";
+
+const PARAM_PATTERN = /\{(\w+)\}/g;
 
 /**
  * Create a translate function for a given locale,
@@ -27,7 +29,7 @@ export function createTranslator(
       return template;
     }
 
-    return template.replace(/\{(\w+)\}/g, (_, k: string) =>
+    return template.replace(PARAM_PATTERN, (_, k: string) =>
       String(params[k] ?? `{${k}}`)
     );
   };
@@ -37,5 +39,5 @@ export function createTranslator(
  * Check if a string is a valid supported locale.
  */
 export function isValidLocale(value: string): value is Locale {
-  return value === "en" || value === "de" || value === "es" || value === "fr";
+  return (SUPPORTED_LOCALES as readonly string[]).includes(value);
 }

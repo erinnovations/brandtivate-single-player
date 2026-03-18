@@ -1,10 +1,10 @@
-import type { TranslationDict } from "@brandtivate/i18n/types";
+import type { TranslationSet } from "@brandtivate/i18n/types";
 
 /**
  * Prize Wheel game-specific translations.
  * These are merged with platform translations at runtime.
  */
-export const prizeWheelTranslations: Record<string, TranslationDict> = {
+export const prizeWheelTranslations: TranslationSet = {
   de: {
     "wheel.spin": "DREHEN!",
     "wheel.spinning": "Dreht sich...",

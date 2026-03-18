@@ -1,5 +1,6 @@
 /** Supported locales for player-facing content. */
-export type Locale = "de" | "en" | "es" | "fr";
+export const SUPPORTED_LOCALES = ["de", "en", "es", "fr"] as const;
+export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 /** A dictionary mapping translation keys to template strings. */
 export type TranslationDict = Record<string, string>;
