@@ -398,14 +398,14 @@ export function ProjectAnalyticsClient({
                     ))}
                   </Pie>
                   <Tooltip
-                    formatter={(value: number, _name: string, props: { payload?: { name?: string } }) => [
+                    formatter={(value, _name, props) => [
                       value,
-                      props.payload?.name ?? _name,
+                      (props.payload as { name?: string })?.name ?? _name,
                     ]}
                   />
                   <Legend
-                    formatter={(_value: string, entry: { payload?: { name?: string } }) =>
-                      entry.payload?.name ?? _value
+                    formatter={(_value, entry) =>
+                      (entry.payload as { name?: string })?.name ?? _value
                     }
                   />
                 </PieChart>
