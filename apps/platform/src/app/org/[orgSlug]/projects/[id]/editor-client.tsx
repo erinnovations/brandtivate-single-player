@@ -2,7 +2,6 @@
 
 import { MODE_CONFIGS } from "@brandtivate/modes/routing";
 import { SchemaRenderer } from "@brandtivate/schema-renderer/renderer";
-import { useFieldPersist } from "@brandtivate/schema-renderer/use-field-persist";
 import type { Mode } from "@brandtivate/shared-types/types";
 import { Badge } from "@brandtivate/ui/components/badge";
 import { Button } from "@brandtivate/ui/components/button";
@@ -28,15 +27,8 @@ import {
   Zap,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { useFetch } from "../../../../../hooks/use-fetch";
 import { STATUS_COLORS } from "../../../../../lib/constants/status";
-import {
-  getAudioPresets,
-  getGameSchemas,
-  getThemePresets,
-} from "../../../../../lib/game-schemas";
 import { ActivateDialog, ActivationStatusBar } from "./_editor/activation";
 import { AUDIO_FIELD_OVERRIDES, AudioPresetSelector, AudioPreview } from "./_editor/audio-tab";
 import { BrandingTab } from "./_editor/branding-tab";
@@ -46,14 +38,9 @@ import { LocaleSelectionTab } from "./_editor/locale-tab";
 import { ModeSelectionTab } from "./_editor/mode-tab";
 import { PrizeLibraryTab } from "./_editor/prize-tab";
 import { THEME_FIELD_OVERRIDES, ThemePresetSelector, ThemePreview } from "./_editor/theme-tab";
-import type {
-  ActivationData,
-  BrandingValues,
-  LeadCaptureConfig,
-  LeadCaptureField,
-  SerializedPrize,
-  SerializedProject,
-} from "./_editor/types";
+import type { BrandingValues, SerializedProject } from "./_editor/types";
+import { useActivation } from "./_editor/use-activation";
+import { useProjectEditor } from "./_editor/use-project-editor";
 
 interface ProjectEditorClientProps {
   creditBalance: number;
@@ -74,283 +61,62 @@ export function ProjectEditorClient({
   project,
   supportedModes,
 }: ProjectEditorClientProps) {
-  const [content, setContent] = useState(project.content);
-  const [settings, setSettings] = useState(project.settings);
-  const [theme, setTheme] = useState(project.theme);
-  const [audio, setAudio] = useState(project.audio);
-  const [branding, setBranding] = useState<BrandingValues>(
-    project.branding as BrandingValues
-  );
-  const [leadCapture, setLeadCapture] = useState<LeadCaptureConfig>(() => {
-    const defaultFields: LeadCaptureField[] = [
-      { enabled: false, key: "name", required: false },
-      { enabled: false, key: "email", required: false },
-      { enabled: false, key: "phone", required: false },
-      { enabled: false, key: "company", required: false },
-    ];
-    const existingFields = project.leadCapture.fields;
-    if (existingFields.length === 0) {
-      return {
-        enabled: project.leadCapture.enabled,
-        fields: defaultFields,
-      };
-    }
-    // Merge with defaults to ensure all 4 fields exist
-    return {
-      enabled: project.leadCapture.enabled,
-      fields: defaultFields.map((df) => {
-        const existing = existingFields.find((f) => f.key === df.key);
-        return existing ?? df;
-      }),
-    };
+  const {
+    activateAutoRenew,
+    activateOverage,
+    activating,
+    activation,
+    activationError,
+    cancelling,
+    creditBalance,
+    handleActivate,
+    handleBuyCredits,
+    handleCancel,
+    handleRenew,
+    openActivateDialog,
+    projectStatus,
+    renewing,
+    setActivateAutoRenew,
+    setActivateOverage,
+    setShowActivateDialog,
+    showActivateDialog,
+  } = useActivation({
+    initialBalance,
+    orgId,
+    orgSlug,
+    projectId: project._id,
+    projectStatus: project.status,
   });
-  const [selectedMode, setSelectedMode] = useState(project.mode);
-  const [selectedLocale, setSelectedLocale] = useState(project.locale || "en");
-  const [projectStatus, setProjectStatus] = useState(project.status);
-  const [creditBalance, setCreditBalance] = useState(initialBalance);
-  const [prizes, setPrizes] = useState<SerializedPrize[]>([]);
-  const [activation, setActivation] = useState<ActivationData | null>(null);
-  const [showActivateDialog, setShowActivateDialog] = useState(false);
-  const [activating, setActivating] = useState(false);
-  const [activateOverage, setActivateOverage] = useState(false);
-  const [activateAutoRenew, setActivateAutoRenew] = useState(false);
-  const [activationError, setActivationError] = useState("");
-  const [cancelling, setCancelling] = useState(false);
-  const [renewing, setRenewing] = useState(false);
 
-  // Fetch current activation on mount
-  const { data: activationData } = useFetch<{ activation: ActivationData | null }>(`/api/activations?projectId=${project._id}`);
-  useEffect(() => {
-    if (activationData) {
-      setActivation(activationData.activation);
-      if (activationData.activation?.status === "active") {
-        setProjectStatus("active");
-      }
-    }
-  }, [activationData]);
+  const {
+    audio,
+    audioPresets,
+    branding,
+    content,
+    contentFieldOverrides,
+    gameSchemas,
+    handleAudioChange,
+    handleAudioPresetSelect,
+    handleContentChange,
+    handleLocaleChange,
+    handleModeChange,
+    handlePresetSelect,
+    handleSettingsChange,
+    handleThemeChange,
+    leadCapture,
+    persistEndpoint,
+    prizes,
+    projectStatuses,
+    selectedLocale,
+    selectedMode,
+    setBranding,
+    setLeadCapture,
+    setPrizes,
+    settings,
+    theme,
+    themePresets,
+  } = useProjectEditor(project);
 
-  const { data: fetchedPrizes } = useFetch<SerializedPrize[]>(`/api/projects/${project._id}/prizes`);
-  useEffect(() => {
-    if (fetchedPrizes) {
-      setPrizes(fetchedPrizes);
-    }
-  }, [fetchedPrizes]);
-
-  const contentFieldOverrides = useMemo(() => {
-    const prizeOptions = prizes.map((p) => ({
-      label: p.name,
-      value: p._id,
-    }));
-    return {
-      "segments.*.prizeId": {
-        type: "select" as const,
-        label: "Prize",
-        selectOptions: [
-          { label: "None (no prize)", value: "__none__" },
-          ...prizeOptions,
-        ],
-      },
-    };
-  }, [prizes]);
-
-  // Check for credits_added query param (returning from Stripe)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("credits_added") === "true") {
-      // Refresh balance
-      fetch(`/api/orgs/${orgId}/billing`)
-        .then((res) => res.json())
-        .then((data: { balance: number }) => {
-          setCreditBalance(data.balance);
-        })
-        .catch(() => undefined);
-      // Clean up URL
-      const url = new URL(window.location.href);
-      url.searchParams.delete("credits_added");
-      window.history.replaceState({}, "", url.toString());
-    }
-  }, [orgId]);
-
-  const handleActivate = useCallback(async () => {
-    setActivating(true);
-    setActivationError("");
-    try {
-      const res = await fetch("/api/activations", {
-        body: JSON.stringify({
-          autoRenewEnabled: activateAutoRenew,
-          overageEnabled: activateOverage,
-          projectId: project._id,
-        }),
-        headers: { "Content-Type": "application/json" },
-        method: "POST",
-      });
-
-      if (res.status === 402) {
-        setActivationError("Insufficient credits. Please purchase more.");
-        return;
-      }
-
-      if (!res.ok) {
-        const json = (await res.json()) as { error: string };
-        setActivationError(json.error || "Failed to activate");
-        return;
-      }
-
-      const json = (await res.json()) as {
-        activation: ActivationData;
-        balance: number;
-      };
-      setActivation(json.activation);
-      setCreditBalance(json.balance);
-      setProjectStatus("active");
-      setShowActivateDialog(false);
-    } catch {
-      setActivationError("Something went wrong");
-    } finally {
-      setActivating(false);
-    }
-  }, [activateAutoRenew, activateOverage, project._id]);
-
-  const handleCancel = useCallback(async () => {
-    if (!activation) {
-      return;
-    }
-    setCancelling(true);
-    try {
-      const res = await fetch(`/api/activations/${activation._id}`, {
-        body: JSON.stringify({ action: "cancel" }),
-        headers: { "Content-Type": "application/json" },
-        method: "PATCH",
-      });
-      if (res.ok) {
-        setActivation(null);
-        setProjectStatus("draft");
-      }
-    } catch {
-      // Ignore
-    } finally {
-      setCancelling(false);
-    }
-  }, [activation]);
-
-  const handleRenew = useCallback(async () => {
-    if (!activation) {
-      return;
-    }
-    setRenewing(true);
-    try {
-      const res = await fetch(`/api/activations/${activation._id}`, {
-        body: JSON.stringify({ action: "renew" }),
-        headers: { "Content-Type": "application/json" },
-        method: "PATCH",
-      });
-      if (res.status === 402) {
-        setActivationError("Insufficient credits for renewal.");
-        return;
-      }
-      if (res.ok) {
-        const json = (await res.json()) as {
-          balance: number;
-          expiresAt: string;
-        };
-        setCreditBalance(json.balance);
-        setActivation((prev) =>
-          prev ? { ...prev, expiresAt: json.expiresAt, playCount: 0 } : prev
-        );
-      }
-    } catch {
-      // Ignore
-    } finally {
-      setRenewing(false);
-    }
-  }, [activation]);
-
-  const handleBuyCredits = useCallback(
-    async (packId: string) => {
-      try {
-        const res = await fetch("/api/stripe/checkout", {
-          body: JSON.stringify({
-            orgId,
-            orgSlug,
-            packId,
-            projectId: project._id,
-            returnTo: `/org/${orgSlug}/projects/${project._id}`,
-          }),
-          headers: { "Content-Type": "application/json" },
-          method: "POST",
-        });
-        if (res.ok) {
-          const json = (await res.json()) as { url: string };
-          if (json.url) {
-            window.location.href = json.url;
-          }
-        }
-      } catch {
-        // Ignore
-      }
-    },
-    [orgId, orgSlug, project._id]
-  );
-
-  const gameSchemas = getGameSchemas(project.gameId);
-  const themePresets = getThemePresets(project.gameId);
-  const audioPresets = getAudioPresets(project.gameId);
-  const persistEndpoint = `/api/projects/${project._id}`;
-  const { persist: persistProject, statuses: projectStatuses } = useFieldPersist(persistEndpoint);
-  const { persist: persistTheme } = useFieldPersist(`${persistEndpoint}?section=theme`);
-  const { persist: persistAudio } = useFieldPersist(`${persistEndpoint}?section=audio`);
-
-  const handleContentChange = useCallback((path: string, value: unknown) => {
-    setContent((prev) => ({ ...prev, [path]: value }));
-  }, []);
-
-  const handleSettingsChange = useCallback((path: string, value: unknown) => {
-    setSettings((prev) => ({ ...prev, [path]: value }));
-  }, []);
-
-  const handleThemeChange = useCallback((path: string, value: unknown) => {
-    setTheme((prev) => ({ ...prev, [path]: value }));
-  }, []);
-
-  const handleAudioChange = useCallback((path: string, value: unknown) => {
-    setAudio((prev) => ({ ...prev, [path]: value }));
-  }, []);
-
-  const handleAudioPresetSelect = useCallback(
-    (preset: Record<string, unknown>) => {
-      setAudio(preset);
-      for (const [key, value] of Object.entries(preset)) {
-        persistAudio(key, value).catch(() => undefined);
-      }
-    },
-    [persistAudio]
-  );
-
-  const handleModeChange = useCallback(
-    (mode: string) => {
-      setSelectedMode(mode);
-      persistProject("mode", mode).catch(() => undefined);
-    },
-    [persistProject]
-  );
-
-  const handleLocaleChange = useCallback(
-    (locale: string) => {
-      setSelectedLocale(locale);
-      persistProject("locale", locale).catch(() => undefined);
-    },
-    [persistProject]
-  );
-
-  const handlePresetSelect = useCallback(
-    (preset: Record<string, unknown>) => {
-      setTheme(preset);
-      for (const [key, value] of Object.entries(preset)) {
-        persistTheme(key, value).catch(() => undefined);
-      }
-    },
-    [persistTheme]
-  );
 
   return (
     <div>
@@ -411,14 +177,7 @@ export function ProjectEditorClient({
             </Button>
           </Link>
           {projectStatus !== "active" && (
-            <Button
-              className="gap-1.5"
-              onClick={() => {
-                setActivationError("");
-                setShowActivateDialog(true);
-              }}
-              size="sm"
-            >
+            <Button className="gap-1.5" onClick={openActivateDialog} size="sm">
               <Zap className="size-3.5" />
               Activate
             </Button>
