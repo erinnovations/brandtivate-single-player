@@ -3,6 +3,7 @@ import { Organization } from "@brandtivate/db/schemas/organization";
 import { Project } from "@brandtivate/db/schemas/project";
 import type { Model } from "mongoose";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 import { ensureDb } from "../../../../../lib/db";
 import { gameRegistry } from "../../../../../lib/game-registry";
@@ -13,6 +14,7 @@ export default async function ProjectEditorPage({
 }: {
   params: Promise<{ id: string; orgSlug: string }>;
 }) {
+  await connection();
   const { id, orgSlug } = await params;
   const session = await clerkAdapter.getSession();
 

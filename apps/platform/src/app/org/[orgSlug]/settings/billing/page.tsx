@@ -6,6 +6,7 @@ import {
 import { Organization } from "@brandtivate/db/schemas/organization";
 import type { Model } from "mongoose";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 import { ensureDb } from "../../../../../lib/db";
 import { BillingClient } from "./billing-client";
@@ -15,6 +16,7 @@ export default async function BillingPage({
 }: {
   params: Promise<{ orgSlug: string }>;
 }) {
+  await connection();
   const { orgSlug } = await params;
   const session = await clerkAdapter.getSession();
 

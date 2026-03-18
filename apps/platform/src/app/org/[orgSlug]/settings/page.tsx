@@ -3,6 +3,7 @@ import { Organization } from "@brandtivate/db/schemas/organization";
 import type { Model } from "mongoose";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 import { ensureDb } from "../../../../lib/db";
 import { OrgSettingsForm } from "./settings-form";
@@ -12,6 +13,7 @@ export default async function OrgSettingsPage({
 }: {
   params: Promise<{ orgSlug: string }>;
 }) {
+  await connection();
   const { orgSlug } = await params;
   const session = await clerkAdapter.getSession();
 

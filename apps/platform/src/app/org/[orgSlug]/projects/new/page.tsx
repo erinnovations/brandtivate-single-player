@@ -1,5 +1,6 @@
 import { clerkAdapter } from "@brandtivate/auth/clerk";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 import { getCachedGameList } from "../../../../../lib/cached-queries";
 import { GamePickerClient } from "./game-picker-client";
@@ -9,6 +10,7 @@ export default async function NewProjectPage({
 }: {
   params: Promise<{ orgSlug: string }>;
 }) {
+  await connection();
   const { orgSlug } = await params;
   const session = await clerkAdapter.getSession();
 
