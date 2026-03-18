@@ -16,13 +16,11 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useRef,
   useState,
 } from "react";
 
 /**
  * Context for providing transport adapter to game components.
- * Re-exports the transport concept in a game-engine-specific way.
  */
 const GameTransportContext = createContext<TransportAdapter | null>(null);
 
@@ -56,38 +54,33 @@ export function useTransport(): TransportAdapter {
  * Subscribe to game state updates from the transport layer.
  * Returns the latest state and a loading flag.
  */
-export function useGameState<TState extends StatePayload = StatePayload>(
-  adapter: TransportAdapter
-): {
+export function useGameState<TState extends StatePayload = StatePayload>(): {
   loading: boolean;
   state: TState | null;
 } {
-  const [state, setState] = useState<TState | null>(null);
-  const [loading, setLoading] = useState(true);
+  const adapter = useTransport();
+  const [result, setResult] = useState<{
+    loading: boolean;
+    state: TState | null;
+  }>({ loading: true, state: null });
 
   useEffect(() => {
     const unsubscribe = adapter.subscribe((newState) => {
-      setState(newState as TState);
-      setLoading(false);
+      setResult({ loading: false, state: newState as TState });
     });
     return unsubscribe;
   }, [adapter]);
 
-  return { loading, state };
+  return result;
 }
 
 /**
  * Returns a stable callback for dispatching game actions via transport.
- * The returned function sends a GameAction to the server.
  */
-export function useGameAction(
-  adapter: TransportAdapter
-): (action: GameAction) => Promise<void> {
-  const adapterRef = useRef(adapter);
-  adapterRef.current = adapter;
-
+export function useGameAction(): (action: GameAction) => Promise<void> {
+  const adapter = useTransport();
   return useCallback(
-    (action: GameAction) => adapterRef.current.sendAction({ ...action }),
-    []
+    (action: GameAction) => adapter.sendAction({ ...action }),
+    [adapter]
   );
 }
