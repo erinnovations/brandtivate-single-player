@@ -1,7 +1,6 @@
 "use client";
 
 import { MODE_CONFIGS } from "@brandtivate/modes/routing";
-import { SchemaRenderer } from "@brandtivate/schema-renderer/renderer";
 import type { Mode } from "@brandtivate/shared-types/types";
 import { Badge } from "@brandtivate/ui/components/badge";
 import { Button } from "@brandtivate/ui/components/button";
@@ -30,14 +29,15 @@ import Link from "next/link";
 
 import { STATUS_COLORS } from "../../../../../lib/constants/status";
 import { ActivateDialog, ActivationStatusBar } from "./_editor/activation";
-import { AUDIO_FIELD_OVERRIDES, AudioPresetSelector, AudioPreview } from "./_editor/audio-tab";
+import { AudioTabContent } from "./_editor/audio-tab-content";
 import { BrandingTab } from "./_editor/branding-tab";
-import { ContentPreview, NoSchemaPlaceholder } from "./_editor/content-preview";
+import { ContentTab } from "./_editor/content-tab";
 import { LeadCaptureTab } from "./_editor/lead-capture-tab";
 import { LocaleSelectionTab } from "./_editor/locale-tab";
 import { ModeSelectionTab } from "./_editor/mode-tab";
 import { PrizeLibraryTab } from "./_editor/prize-tab";
-import { THEME_FIELD_OVERRIDES, ThemePresetSelector, ThemePreview } from "./_editor/theme-tab";
+import { SettingsTab } from "./_editor/settings-tab";
+import { ThemeTabContent } from "./_editor/theme-tab-content";
 import type { BrandingValues, SerializedProject } from "./_editor/types";
 import { useActivation } from "./_editor/use-activation";
 import { useProjectEditor } from "./_editor/use-project-editor";
@@ -238,126 +238,55 @@ export function ProjectEditorClient({
 
         {/* Content Tab */}
         <TabsContent className="mt-6" value="content">
-          <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
-            <div>
-              <h2 className="mb-4 font-medium text-lg">Game Content</h2>
-              {gameSchemas?.content ? (
-                <SchemaRenderer
-                  fieldOverrides={contentFieldOverrides}
-                  onValueChange={handleContentChange}
-                  persistEndpoint={`${persistEndpoint}?section=content`}
-                  schema={gameSchemas.content}
-                  values={content}
-                />
-              ) : (
-                <NoSchemaPlaceholder
-                  gameId={project.gameId}
-                  hasGameSchemas={hasGameSchemas}
-                  section="content"
-                />
-              )}
-            </div>
-            {/* Preview panel */}
-            <div className="rounded-lg border border-border bg-muted/30 p-4">
-              <h3 className="mb-3 font-medium text-muted-foreground text-sm">
-                Preview
-              </h3>
-              <ContentPreview content={content} gameId={project.gameId} />
-            </div>
-          </div>
+          <ContentTab
+            content={content}
+            contentFieldOverrides={contentFieldOverrides}
+            gameId={project.gameId}
+            gameSchemas={gameSchemas}
+            hasGameSchemas={hasGameSchemas}
+            onContentChange={handleContentChange}
+            persistEndpoint={persistEndpoint}
+          />
         </TabsContent>
 
         {/* Settings Tab */}
         <TabsContent className="mt-6" value="settings">
-          <h2 className="mb-4 font-medium text-lg">Game Settings</h2>
-          {gameSchemas?.settings ? (
-            <SchemaRenderer
-              onValueChange={handleSettingsChange}
-              persistEndpoint={`${persistEndpoint}?section=settings`}
-              schema={gameSchemas.settings}
-              values={settings}
-            />
-          ) : (
-            <NoSchemaPlaceholder
-              gameId={project.gameId}
-              hasGameSchemas={hasGameSchemas}
-              section="settings"
-            />
-          )}
+          <SettingsTab
+            gameId={project.gameId}
+            gameSchemas={gameSchemas}
+            hasGameSchemas={hasGameSchemas}
+            onSettingsChange={handleSettingsChange}
+            persistEndpoint={persistEndpoint}
+            settings={settings}
+          />
         </TabsContent>
 
         {/* Theme Tab */}
         <TabsContent className="mt-6" value="theme">
-          <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-            <div>
-              <h2 className="mb-4 font-medium text-lg">Theme</h2>
-              {themePresets && themePresets.length > 0 && (
-                <ThemePresetSelector
-                  currentTheme={theme}
-                  onSelect={handlePresetSelect}
-                  presets={themePresets}
-                />
-              )}
-              {gameSchemas?.theme ? (
-                <SchemaRenderer
-                  fieldOverrides={THEME_FIELD_OVERRIDES}
-                  onValueChange={handleThemeChange}
-                  persistEndpoint={`${persistEndpoint}?section=theme`}
-                  schema={gameSchemas.theme}
-                  values={theme}
-                />
-              ) : (
-                <NoSchemaPlaceholder
-                  gameId={project.gameId}
-                  hasGameSchemas={hasGameSchemas}
-                  section="theme"
-                />
-              )}
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-4">
-              <h3 className="mb-3 font-medium text-muted-foreground text-sm">
-                Preview
-              </h3>
-              <ThemePreview theme={theme} />
-            </div>
-          </div>
+          <ThemeTabContent
+            gameId={project.gameId}
+            gameSchemas={gameSchemas}
+            hasGameSchemas={hasGameSchemas}
+            onPresetSelect={handlePresetSelect}
+            onThemeChange={handleThemeChange}
+            persistEndpoint={persistEndpoint}
+            theme={theme}
+            themePresets={themePresets}
+          />
         </TabsContent>
 
         {/* Audio Tab */}
         <TabsContent className="mt-6" value="audio">
-          <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-            <div>
-              <h2 className="mb-4 font-medium text-lg">Audio</h2>
-              {audioPresets && audioPresets.length > 0 && (
-                <AudioPresetSelector
-                  currentAudio={audio}
-                  onSelect={handleAudioPresetSelect}
-                  presets={audioPresets}
-                />
-              )}
-              {gameSchemas?.audio ? (
-                <SchemaRenderer
-                  fieldOverrides={AUDIO_FIELD_OVERRIDES}
-                  onValueChange={handleAudioChange}
-                  persistEndpoint={`${persistEndpoint}?section=audio`}
-                  schema={gameSchemas.audio}
-                  values={audio}
-                />
-              ) : (
-                <NoSchemaPlaceholder
-                  gameId={project.gameId}
-                  hasGameSchemas={hasGameSchemas}
-                  section="audio"
-                />
-              )}
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-4">
-              <h3 className="mb-3 font-medium text-muted-foreground text-sm">
-                Preview
-              </h3>
-              <AudioPreview audio={audio} />
-            </div>
-          </div>
+          <AudioTabContent
+            audio={audio}
+            audioPresets={audioPresets}
+            gameId={project.gameId}
+            gameSchemas={gameSchemas}
+            hasGameSchemas={hasGameSchemas}
+            onAudioChange={handleAudioChange}
+            onAudioPresetSelect={handleAudioPresetSelect}
+            persistEndpoint={persistEndpoint}
+          />
         </TabsContent>
 
         {/* Branding Tab */}
