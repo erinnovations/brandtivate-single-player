@@ -1,4 +1,86 @@
+import type {
+  ProjectAudio,
+  ProjectContent,
+  ProjectSettings,
+  ProjectTheme,
+} from "@brandtivate/shared-types/types";
 import { type InferSchemaType, model, models, Schema } from "mongoose";
+
+// ---------------------------------------------------------------------------
+// Sub-schemas for previously-Mixed fields (match shared-types Zod schemas)
+// ---------------------------------------------------------------------------
+
+const segmentSubSchema = new Schema(
+  {
+    color: { type: String, required: true },
+    label: { type: String, required: true },
+    prizeId: { type: String },
+    probability: { type: Number, required: true, min: 0, max: 100 },
+  },
+  { _id: false }
+);
+
+const contentSubSchema = new Schema<ProjectContent>(
+  {
+    segments: { type: [segmentSubSchema], default: [] },
+  },
+  { _id: false }
+);
+
+const settingsSubSchema = new Schema<ProjectSettings>(
+  {
+    celebrationDuration: { type: Number, min: 0.5, max: 10, default: 3 },
+    celebrationType: {
+      type: String,
+      enum: ["confetti", "glow", "bounce", "none"],
+      default: "confetti",
+    },
+    queueTimeout: { type: Number, min: 10, max: 300, default: 60 },
+    spinDuration: { type: Number, min: 1, max: 15, default: 4 },
+  },
+  { _id: false }
+);
+
+const themeSubSchema = new Schema<ProjectTheme>(
+  {
+    backgroundColor: { type: String, required: true },
+    pointerStyle: {
+      type: String,
+      enum: ["arrow", "triangle", "diamond"],
+      required: true,
+    },
+    segmentFontSize: { type: Number, min: 8, max: 48, required: true },
+    wheelBorderColor: { type: String, required: true },
+    wheelSize: { type: Number, min: 200, max: 1200, required: true },
+  },
+  { _id: false }
+);
+
+const audioSlotSubSchema = new Schema(
+  {
+    url: { type: String },
+    volume: { type: Number, min: 0, max: 1, required: true },
+  },
+  { _id: false }
+);
+
+const audioSubSchema = new Schema<ProjectAudio>(
+  {
+    backgroundMusic: new Schema(
+      {
+        url: { type: String },
+        volume: { type: Number, min: 0, max: 1, required: true },
+        loop: { type: Boolean, required: true },
+      },
+      { _id: false }
+    ),
+    spinSound: audioSlotSubSchema,
+    winSound: audioSlotSubSchema,
+  },
+  { _id: false }
+);
+
+// ---------------------------------------------------------------------------
 
 const leadFieldSchema = new Schema(
   {
@@ -39,10 +121,10 @@ const projectSchema = new Schema(
       backgroundColor: { type: String },
       backgroundImage: { type: String },
     },
-    content: { type: Schema.Types.Mixed, default: {} },
-    settings: { type: Schema.Types.Mixed, default: {} },
-    theme: { type: Schema.Types.Mixed, default: {} },
-    audio: { type: Schema.Types.Mixed, default: {} },
+    content: { type: contentSubSchema, default: () => ({}) },
+    settings: { type: settingsSubSchema, default: () => ({}) },
+    theme: { type: themeSubSchema, default: () => ({}) },
+    audio: { type: audioSubSchema, default: () => ({}) },
     themePresetId: { type: String },
     locale: { type: String, default: "en" },
     leadCapture: {

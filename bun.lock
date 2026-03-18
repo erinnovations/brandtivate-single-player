@@ -118,6 +118,7 @@
       "name": "@brandtivate/db",
       "version": "0.0.0",
       "dependencies": {
+        "@brandtivate/shared-types": "workspace:*",
         "mongoose": "^8.16.4",
       },
       "devDependencies": {

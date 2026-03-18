@@ -18,6 +18,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@brandtivate/shared-types": "workspace:*",
     "mongoose": "^8.16.4"
   },
   "devDependencies": {
