@@ -7,6 +7,7 @@
  */
 
 import { type FormEvent, useState } from "react";
+import { FIELD_LABEL_KEYS } from "./lead-fields";
 import type { JoinViewProps } from "./types";
 
 interface QueuePositionInfo {
@@ -218,13 +219,6 @@ export function JoinMode({
     </div>
   );
 }
-
-const FIELD_LABEL_KEYS: Record<string, string> = {
-  company: "lead.fieldCompany",
-  email: "lead.fieldEmail",
-  name: "lead.fieldName",
-  phone: "lead.fieldPhone",
-};
 
 function formatFieldLabel(key: string, t: TranslateFn): string {
   const labelKey = FIELD_LABEL_KEYS[key];

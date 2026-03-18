@@ -14,6 +14,7 @@
     "./control": "./src/control.tsx",
     "./join": "./src/join.tsx",
     "./on-demand": "./src/on-demand.tsx",
+    "./lead-fields": "./src/lead-fields.ts",
     "./test-mode-watermark": "./src/test-mode-watermark.tsx"
   },
   "scripts": {

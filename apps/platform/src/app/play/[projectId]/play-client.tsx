@@ -3,6 +3,7 @@
 import type { GameAction, GameProps } from "@brandtivate/game-registry/types";
 import { createTranslator } from "@brandtivate/i18n/translate";
 import type { Locale } from "@brandtivate/i18n/types";
+import { FIELD_LABEL_KEYS } from "@brandtivate/modes/lead-fields";
 import { TestModeWatermark } from "@brandtivate/modes/test-mode-watermark";
 import type { Branding, LeadField, Mode } from "@brandtivate/shared-types/types";
 import type { StatePayload } from "@brandtivate/transport/adapter";
@@ -35,13 +36,6 @@ export interface ProjectData {
 }
 
 type PlayPhase = "error" | "lead-capture" | "loading" | "playing";
-
-const FIELD_LABEL_KEYS: Record<string, string> = {
-  company: "lead.fieldCompany",
-  email: "lead.fieldEmail",
-  name: "lead.fieldName",
-  phone: "lead.fieldPhone",
-};
 
 /**
  * Dynamically load the game component and translations for a given gameId.
