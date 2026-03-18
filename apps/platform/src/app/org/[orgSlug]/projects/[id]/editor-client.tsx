@@ -2,6 +2,7 @@
 
 import { MODE_CONFIGS } from "@brandtivate/modes/routing";
 import { SchemaRenderer } from "@brandtivate/schema-renderer/renderer";
+import { useFieldPersist } from "@brandtivate/schema-renderer/use-field-persist";
 import type { Mode } from "@brandtivate/shared-types/types";
 import { Badge } from "@brandtivate/ui/components/badge";
 import { Button } from "@brandtivate/ui/components/button";
@@ -109,12 +110,6 @@ export function ProjectEditorClient({
   });
   const [selectedMode, setSelectedMode] = useState(project.mode);
   const [selectedLocale, setSelectedLocale] = useState(project.locale || "en");
-  const [localeSaveStatus, setLocaleSaveStatus] = useState<
-    "error" | "idle" | "saved" | "saving"
-  >("idle");
-  const [modeSaveStatus, setModeSaveStatus] = useState<
-    "error" | "idle" | "saved" | "saving"
-  >("idle");
   const [projectStatus, setProjectStatus] = useState(project.status);
   const [creditBalance, setCreditBalance] = useState(initialBalance);
   const [prizes, setPrizes] = useState<SerializedPrize[]>([]);
@@ -315,6 +310,9 @@ export function ProjectEditorClient({
   const themePresets = getThemePresets(project.gameId);
   const audioPresets = getAudioPresets(project.gameId);
   const persistEndpoint = `/api/projects/${project._id}`;
+  const { persist: persistProject, statuses: projectStatuses } = useFieldPersist(persistEndpoint);
+  const { persist: persistTheme } = useFieldPersist(`${persistEndpoint}?section=theme`);
+  const { persist: persistAudio } = useFieldPersist(`${persistEndpoint}?section=audio`);
 
   const handleContentChange = useCallback((path: string, value: unknown) => {
     setContent((prev) => ({ ...prev, [path]: value }));
@@ -336,80 +334,36 @@ export function ProjectEditorClient({
     (preset: Record<string, unknown>) => {
       setAudio(preset);
       for (const [key, value] of Object.entries(preset)) {
-        fetch(`${persistEndpoint}?section=audio`, {
-          body: JSON.stringify({ path: key, value }),
-          headers: { "Content-Type": "application/json" },
-          method: "PATCH",
-        }).catch(() => undefined);
+        persistAudio(key, value).catch(() => undefined);
       }
     },
-    [persistEndpoint]
+    [persistAudio]
   );
 
   const handleModeChange = useCallback(
     (mode: string) => {
       setSelectedMode(mode);
-      setModeSaveStatus("saving");
-      fetch(persistEndpoint, {
-        body: JSON.stringify({ path: "mode", value: mode }),
-        headers: { "Content-Type": "application/json" },
-        method: "PATCH",
-      })
-        .then((res) => {
-          if (res.ok) {
-            setModeSaveStatus("saved");
-            setTimeout(() => {
-              setModeSaveStatus((prev) => (prev === "saved" ? "idle" : prev));
-            }, 2000);
-          } else {
-            setModeSaveStatus("error");
-          }
-        })
-        .catch(() => {
-          setModeSaveStatus("error");
-        });
+      persistProject("mode", mode).catch(() => undefined);
     },
-    [persistEndpoint]
+    [persistProject]
   );
 
   const handleLocaleChange = useCallback(
     (locale: string) => {
       setSelectedLocale(locale);
-      setLocaleSaveStatus("saving");
-      fetch(persistEndpoint, {
-        body: JSON.stringify({ path: "locale", value: locale }),
-        headers: { "Content-Type": "application/json" },
-        method: "PATCH",
-      })
-        .then((res) => {
-          if (res.ok) {
-            setLocaleSaveStatus("saved");
-            setTimeout(() => {
-              setLocaleSaveStatus((prev) => (prev === "saved" ? "idle" : prev));
-            }, 2000);
-          } else {
-            setLocaleSaveStatus("error");
-          }
-        })
-        .catch(() => {
-          setLocaleSaveStatus("error");
-        });
+      persistProject("locale", locale).catch(() => undefined);
     },
-    [persistEndpoint]
+    [persistProject]
   );
 
   const handlePresetSelect = useCallback(
     (preset: Record<string, unknown>) => {
       setTheme(preset);
       for (const [key, value] of Object.entries(preset)) {
-        fetch(`${persistEndpoint}?section=theme`, {
-          body: JSON.stringify({ path: key, value }),
-          headers: { "Content-Type": "application/json" },
-          method: "PATCH",
-        }).catch(() => undefined);
+        persistTheme(key, value).catch(() => undefined);
       }
     },
-    [persistEndpoint]
+    [persistTheme]
   );
 
   return (
@@ -689,7 +643,7 @@ export function ProjectEditorClient({
         <TabsContent className="mt-6" value="mode">
           <ModeSelectionTab
             onModeChange={handleModeChange}
-            saveStatus={modeSaveStatus}
+            saveStatus={projectStatuses.mode ?? "idle"}
             selectedMode={selectedMode}
             supportedModes={supportedModes}
           />
@@ -699,7 +653,7 @@ export function ProjectEditorClient({
         <TabsContent className="mt-6" value="language">
           <LocaleSelectionTab
             onLocaleChange={handleLocaleChange}
-            saveStatus={localeSaveStatus}
+            saveStatus={projectStatuses.locale ?? "idle"}
             selectedLocale={selectedLocale}
           />
         </TabsContent>

@@ -1,11 +1,12 @@
 import { Input } from "@brandtivate/ui/components/input";
 import { Label } from "@brandtivate/ui/components/label";
 import { Switch } from "@brandtivate/ui/components/switch";
+import { useFieldPersist } from "@brandtivate/schema-renderer/use-field-persist";
 import { Building2, Mail, Phone, User } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import { PersistIndicator } from "./persist-indicator";
-import type { LeadCaptureConfig, LeadCaptureField, PersistStatus } from "./types";
+import type { LeadCaptureConfig, LeadCaptureField } from "./types";
 
 const LEAD_FIELD_LABELS: Record<string, string> = {
   company: "Company",
@@ -40,41 +41,14 @@ export function LeadCaptureTab({
   persistEndpoint: string;
   setLeadCapture: React.Dispatch<React.SetStateAction<LeadCaptureConfig>>;
 }) {
-  const [statuses, setStatuses] = useState<Record<string, PersistStatus>>({});
-
-  const persistField = useCallback(
-    (path: string, value: unknown) => {
-      setStatuses((prev) => ({ ...prev, [path]: "saving" }));
-      fetch(persistEndpoint, {
-        body: JSON.stringify({ path, value }),
-        headers: { "Content-Type": "application/json" },
-        method: "PATCH",
-      })
-        .then((res) => {
-          if (res.ok) {
-            setStatuses((prev) => ({ ...prev, [path]: "saved" }));
-            setTimeout(() => {
-              setStatuses((prev) =>
-                prev[path] === "saved" ? { ...prev, [path]: "idle" } : prev
-              );
-            }, 2000);
-          } else {
-            setStatuses((prev) => ({ ...prev, [path]: "error" }));
-          }
-        })
-        .catch(() => {
-          setStatuses((prev) => ({ ...prev, [path]: "error" }));
-        });
-    },
-    [persistEndpoint]
-  );
+  const { persist, statuses } = useFieldPersist(persistEndpoint);
 
   const handleEnabledChange = useCallback(
     (enabled: boolean) => {
       setLeadCapture((prev) => ({ ...prev, enabled }));
-      persistField("enabled", enabled);
+      persist("enabled", enabled).catch(() => undefined);
     },
-    [persistField, setLeadCapture]
+    [persist, setLeadCapture]
   );
 
   const handleFieldToggle = useCallback(
@@ -88,10 +62,9 @@ export function LeadCaptureTab({
         );
         return { ...prev, fields: updatedFields };
       });
-      // Persist outside setState to avoid setting state during render
-      queueMicrotask(() => persistField("fields", updatedFields!));
+      queueMicrotask(() => persist("fields", updatedFields!).catch(() => undefined));
     },
-    [persistField, setLeadCapture]
+    [persist, setLeadCapture]
   );
 
   const handleRequiredToggle = useCallback(
@@ -103,9 +76,9 @@ export function LeadCaptureTab({
         );
         return { ...prev, fields: updatedFields };
       });
-      queueMicrotask(() => persistField("fields", updatedFields!));
+      queueMicrotask(() => persist("fields", updatedFields!).catch(() => undefined));
     },
-    [persistField, setLeadCapture]
+    [persist, setLeadCapture]
   );
 
   const enabledStatus = statuses.enabled ?? "idle";

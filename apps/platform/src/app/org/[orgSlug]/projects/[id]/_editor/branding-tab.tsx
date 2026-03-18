@@ -1,9 +1,11 @@
 import { Input } from "@brandtivate/ui/components/input";
 import { Label } from "@brandtivate/ui/components/label";
+import type { PersistStatus } from "@brandtivate/schema-renderer/types";
+import { useFieldPersist } from "@brandtivate/schema-renderer/use-field-persist";
 import { Check, Loader2, RotateCcw, X } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback } from "react";
 
-import type { BrandingValues, PersistStatus } from "./types";
+import type { BrandingValues } from "./types";
 
 type BrandingField = keyof BrandingValues;
 
@@ -51,53 +53,18 @@ export function BrandingTab({
   projectBranding: BrandingValues;
   setBranding: React.Dispatch<React.SetStateAction<BrandingValues>>;
 }) {
-  const [statuses, setStatuses] = useState<Record<string, PersistStatus>>({});
-  const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>(
-    {}
-  );
-
-  const persistField = useCallback(
-    (field: BrandingField, value: string | undefined) => {
-      setStatuses((prev) => ({ ...prev, [field]: "saving" }));
-      fetch(persistEndpoint, {
-        body: JSON.stringify({ path: field, value: value ?? null }),
-        headers: { "Content-Type": "application/json" },
-        method: "PATCH",
-      })
-        .then((res) => {
-          if (res.ok) {
-            setStatuses((prev) => ({ ...prev, [field]: "saved" }));
-            setTimeout(() => {
-              setStatuses((prev) =>
-                prev[field] === "saved" ? { ...prev, [field]: "idle" } : prev
-              );
-            }, 2000);
-          } else {
-            setStatuses((prev) => ({ ...prev, [field]: "error" }));
-          }
-        })
-        .catch(() => {
-          setStatuses((prev) => ({ ...prev, [field]: "error" }));
-        });
-    },
-    [persistEndpoint]
-  );
+  const { debouncedPersist, persist, statuses } = useFieldPersist(persistEndpoint);
 
   const handleChange = useCallback(
     (field: BrandingField, value: string, immediate?: boolean) => {
       setBranding((prev) => ({ ...prev, [field]: value }));
-      if (debounceTimers.current[field]) {
-        clearTimeout(debounceTimers.current[field]);
-      }
       if (immediate) {
-        persistField(field, value);
+        persist(field, value).catch(() => undefined);
       } else {
-        debounceTimers.current[field] = setTimeout(() => {
-          persistField(field, value);
-        }, 500);
+        debouncedPersist(field, value);
       }
     },
-    [persistField, setBranding]
+    [persist, debouncedPersist, setBranding]
   );
 
   const handleClearOverride = useCallback(
@@ -107,9 +74,9 @@ export function BrandingTab({
         delete next[field];
         return next;
       });
-      persistField(field, undefined);
+      persist(field, null).catch(() => undefined);
     },
-    [persistField, setBranding]
+    [persist, setBranding]
   );
 
   const resolvedBranding: BrandingValues = {};
