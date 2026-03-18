@@ -20,28 +20,26 @@ type PrizeWheelGameProps = GameProps<
   PrizeWheelSessionState
 >;
 
+const gameConfig = { scenes: [WheelScene] };
+
 /**
  * Main Prize Wheel game component.
  * Wraps the Phaser WheelScene in the PhaserWrapper.
  */
-export function PrizeWheelGame(props: PrizeWheelGameProps) {
+export function PrizeWheelGame({
+  onAction,
+  t: _t,
+  ...rest
+}: PrizeWheelGameProps) {
   const {
     audio,
     branding,
     content,
     interactive,
-    onAction,
     sessionState,
     settings,
     theme,
-  } = props;
-
-  const gameConfig = useMemo(
-    () => ({
-      scenes: [WheelScene],
-    }),
-    []
-  );
+  } = rest;
 
   const gameProps = useMemo(
     () => ({
