@@ -204,17 +204,19 @@ export function ScreenClient({ project }: { project: ScreenProjectData }) {
       }}
     >
       <ScreenMode
-        audio={project.audio}
-        branding={project.branding}
-        content={project.content}
+        gameData={{
+          audio: project.audio,
+          branding: project.branding,
+          content: project.content,
+          onAction: handleAction,
+          sessionState,
+          settings: project.settings,
+          theme: project.theme,
+        }}
         GameComponent={GameComponent}
-        onAction={handleAction}
         qrUrl={qrUrl}
-        sessionState={sessionState}
-        settings={project.settings}
         showQr={true}
         t={t}
-        theme={project.theme}
       />
       {project.isDraft && <TestModeWatermark />}
     </div>

@@ -632,15 +632,17 @@ export function ControlClient({ project }: { project: ControlProjectData }) {
       }}
     >
       <ControlMode
-        audio={project.audio}
-        branding={project.branding}
         ControlComponent={ControlComponent}
-        content={project.content}
-        onAction={handleAction}
-        sessionState={sessionState}
-        settings={project.settings}
+        gameData={{
+          audio: project.audio,
+          branding: project.branding,
+          content: project.content,
+          onAction: handleAction,
+          sessionState,
+          settings: project.settings,
+          theme: project.theme,
+        }}
         t={t}
-        theme={project.theme}
       />
       {project.isDraft && <TestModeWatermark />}
     </div>

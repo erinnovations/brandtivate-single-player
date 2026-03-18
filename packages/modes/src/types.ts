@@ -1,3 +1,4 @@
+import type { GameProps } from "@brandtivate/game-registry/types";
 import type { Mode } from "@brandtivate/shared-types/types";
 
 /**
@@ -87,21 +88,23 @@ export interface ModeSession {
 }
 
 /**
- * Props for mode wrapper components.
+ * Common game data props shared across mode components.
+ * Groups the GameProps fields that every mode drills through to the game/control component.
  */
-export interface ModeComponentProps {
-  /** Base URL for generating QR codes and control links */
-  baseUrl: string;
-  /** Project ID */
-  projectId: string;
-  /** Session ID */
-  sessionId: string;
+export interface GameData {
+  audio: GameProps["audio"];
+  branding: GameProps["branding"];
+  content: GameProps["content"];
+  onAction: GameProps["onAction"];
+  sessionState: GameProps["sessionState"];
+  settings: GameProps["settings"];
+  theme: GameProps["theme"];
 }
 
 /**
  * Props for the BYOD join view.
  */
-export interface JoinViewProps extends ModeComponentProps {
+export interface JoinViewProps {
   /** Whether lead capture is enabled */
   leadCaptureEnabled: boolean;
   /** Lead capture fields configuration */

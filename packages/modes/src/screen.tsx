@@ -9,7 +9,7 @@
 import type { GameProps } from "@brandtivate/game-registry/types";
 import { QRCodeSVG } from "qrcode.react";
 import type { ComponentType } from "react";
-import type { QueueState } from "./types";
+import type { GameData, QueueState } from "./types";
 
 type TranslateFn = (
   key: string,
@@ -19,45 +19,27 @@ type TranslateFn = (
 const fallbackT: TranslateFn = (key) => key;
 
 export interface ScreenModeProps {
-  /** The game's audio configuration */
-  audio: GameProps["audio"];
-  /** Branding configuration */
-  branding: GameProps["branding"];
-  /** The game's content configuration */
-  content: GameProps["content"];
   /** The game component to render */
   GameComponent: ComponentType<GameProps>;
-  /** Callback when player performs an action */
-  onAction: GameProps["onAction"];
+  /** Common game data (audio, branding, content, etc.) */
+  gameData: GameData;
   /** URL to encode in QR code (BYOD and single-control) */
   qrUrl?: string;
   /** Queue state (BYOD mode only) */
   queue?: QueueState | null;
-  /** Current session state from the server */
-  sessionState: GameProps["sessionState"];
-  /** The game's settings configuration */
-  settings: GameProps["settings"];
   /** Whether to show the QR code overlay */
   showQr?: boolean;
   /** Translation function for player-facing strings */
   t?: TranslateFn;
-  /** The game's theme configuration */
-  theme: GameProps["theme"];
 }
 
 export function ScreenMode({
-  audio,
-  branding,
-  content,
+  gameData,
   GameComponent,
-  onAction,
   queue,
   qrUrl,
-  sessionState,
-  settings,
   showQr = false,
   t = fallbackT,
-  theme,
 }: ScreenModeProps) {
   return (
     <div
@@ -67,16 +49,7 @@ export function ScreenMode({
         width: "100vw",
       }}
     >
-      <GameComponent
-        audio={audio}
-        branding={branding}
-        content={content}
-        interactive={false}
-        onAction={onAction}
-        sessionState={sessionState}
-        settings={settings}
-        theme={theme}
-      />
+      <GameComponent {...gameData} interactive={false} />
 
       {showQr && qrUrl ? (
         <div

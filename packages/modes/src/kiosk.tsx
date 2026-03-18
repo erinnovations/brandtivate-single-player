@@ -7,46 +7,15 @@
 
 import type { GameProps } from "@brandtivate/game-registry/types";
 import type { ComponentType } from "react";
+import type { GameData } from "./types";
 
 export interface KioskModeProps {
-  /** The game's audio configuration */
-  audio: GameProps["audio"];
-  /** Branding configuration */
-  branding: GameProps["branding"];
-  /** The game's content configuration */
-  content: GameProps["content"];
   /** The game component to render */
   GameComponent: ComponentType<GameProps>;
-  /** Callback when player performs an action */
-  onAction: GameProps["onAction"];
-  /** Current session state from the server */
-  sessionState: GameProps["sessionState"];
-  /** The game's settings configuration */
-  settings: GameProps["settings"];
-  /** The game's theme configuration */
-  theme: GameProps["theme"];
+  /** Common game data (audio, branding, content, etc.) */
+  gameData: GameData;
 }
 
-export function KioskMode({
-  audio,
-  branding,
-  content,
-  GameComponent,
-  onAction,
-  sessionState,
-  settings,
-  theme,
-}: KioskModeProps) {
-  return (
-    <GameComponent
-      audio={audio}
-      branding={branding}
-      content={content}
-      interactive={true}
-      onAction={onAction}
-      sessionState={sessionState}
-      settings={settings}
-      theme={theme}
-    />
-  );
+export function KioskMode({ gameData, GameComponent }: KioskModeProps) {
+  return <GameComponent {...gameData} interactive={true} />;
 }

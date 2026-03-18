@@ -235,13 +235,10 @@ export function JoinClient({ project }: { project: JoinProjectData }) {
       }}
     >
       <JoinMode
-        baseUrl=""
         leadCaptureEnabled={project.leadCapture.enabled}
         leadFields={project.leadCapture.fields}
         onJoin={handleJoin}
-        projectId={project.projectId}
         queuePosition={phase === "waiting" ? queuePosition : null}
-        sessionId=""
         t={t}
       />
       {project.isDraft && <TestModeWatermark />}
