@@ -77,6 +77,45 @@ export interface GameServerLogic<
 }
 
 /**
+ * Zod validation schemas for a game's configurable data.
+ */
+export interface GameSchemas<
+  TContent = Record<string, unknown>,
+  TSettings = Record<string, unknown>,
+  TTheme = Record<string, unknown>,
+  TAudio = Record<string, unknown>,
+> {
+  audio: z.ZodType<TAudio>;
+  content: z.ZodType<TContent>;
+  settings: z.ZodType<TSettings>;
+  theme: z.ZodType<TTheme>;
+}
+
+/**
+ * React components a game provides for different views.
+ */
+export interface GameComponents<
+  TContent = Record<string, unknown>,
+  TSettings = Record<string, unknown>,
+  TTheme = Record<string, unknown>,
+  TAudio = Record<string, unknown>,
+  TState = Record<string, unknown>,
+> {
+  /** Control component for remote play (single-control, BYOD) */
+  Control: ComponentType<
+    GameProps<TContent, TSettings, TTheme, TAudio, TState>
+  >;
+
+  /** Main game view */
+  Game: ComponentType<GameProps<TContent, TSettings, TTheme, TAudio, TState>>;
+
+  /** Preview for project cards and editor */
+  Preview: ComponentType<
+    GameProps<TContent, TSettings, TTheme, TAudio, TState>
+  >;
+}
+
+/**
  * A complete game registry entry. Each game package exports one of these.
  */
 export interface GameRegistryEntry<
@@ -86,27 +125,14 @@ export interface GameRegistryEntry<
   TAudio = Record<string, unknown>,
   TState = Record<string, unknown>,
 > {
-  /** Zod schema for audio configuration */
-  audioSchema: z.ZodType<TAudio>;
-
-  /** Control component for remote play (single-control, BYOD) */
-  ControlComponent: ComponentType<
-    GameProps<TContent, TSettings, TTheme, TAudio, TState>
-  >;
-
-  /** Zod schema for game content (segments, prizes, etc.) */
-  contentSchema: z.ZodType<TContent>;
+  /** React components for game, control, and preview views */
+  components: GameComponents<TContent, TSettings, TTheme, TAudio, TState>;
 
   /** Brief description of the game */
   description: string;
 
   /** Render engine used by the game */
   engine: Engine;
-
-  /** Game component for the main game view */
-  GameComponent: ComponentType<
-    GameProps<TContent, TSettings, TTheme, TAudio, TState>
-  >;
 
   /** Gallery of screenshots/videos for the game picker */
   gallery: GalleryItem[];
@@ -117,22 +143,14 @@ export interface GameRegistryEntry<
   /** Display name */
   name: string;
 
-  /** Preview component for project cards and editor */
-  PreviewComponent: ComponentType<
-    GameProps<TContent, TSettings, TTheme, TAudio, TState>
-  >;
+  /** Zod validation schemas for content, settings, theme, and audio */
+  schemas: GameSchemas<TContent, TSettings, TTheme, TAudio>;
 
   /** Server-side game logic */
   server: GameServerLogic<TContent, TSettings, TState>;
 
-  /** Zod schema for game settings */
-  settingsSchema: z.ZodType<TSettings>;
-
   /** Modes this game supports */
   supportedModes: Mode[];
-
-  /** Zod schema for theme configuration */
-  themeSchema: z.ZodType<TTheme>;
 
   /** Thumbnail image URL for the game picker */
   thumbnail: string;

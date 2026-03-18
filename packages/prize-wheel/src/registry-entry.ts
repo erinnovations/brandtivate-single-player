@@ -24,21 +24,25 @@ export const prizeWheelEntry: GameRegistryEntry<
   PrizeWheelAudio,
   PrizeWheelSessionState
 > = {
-  audioSchema,
-  contentSchema,
-  ControlComponent: PrizeWheelControl,
+  components: {
+    Control: PrizeWheelControl,
+    Game: PrizeWheelGame,
+    Preview: PrizeWheelPreview,
+  },
   description:
     "A customizable spinning prize wheel for giveaways and promotions.",
   engine: "phaser",
   gallery: [],
-  GameComponent: PrizeWheelGame,
   id: "prize-wheel",
   name: "Prize Wheel",
-  PreviewComponent: PrizeWheelPreview,
+  schemas: {
+    audio: audioSchema,
+    content: contentSchema,
+    settings: settingsSchema,
+    theme: themeSchema,
+  },
   server: prizeWheelServerLogic,
-  settingsSchema,
   supportedModes: ["kiosk", "single-control", "byod", "on-demand"],
-  themeSchema,
   thumbnail: "",
   version: "1.0.0",
 };

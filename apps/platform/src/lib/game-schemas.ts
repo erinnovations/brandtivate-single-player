@@ -1,24 +1,10 @@
+import type { GameSchemas } from "@brandtivate/game-registry/types";
 import {
   audioSchema as prizeWheelAudioSchema,
   contentSchema as prizeWheelContentSchema,
   settingsSchema as prizeWheelSettingsSchema,
   themeSchema as prizeWheelThemeSchema,
 } from "@brandtivate/prize-wheel/schemas";
-import type { z } from "zod";
-
-/**
- * Client-side registry of game schemas for use with SchemaRenderer.
- * When a new game is implemented, register its schemas here.
- *
- * Game server logic and components are registered separately
- * in game-registry.ts (server-side).
- */
-interface GameSchemas {
-  audioSchema: z.ZodType;
-  contentSchema: z.ZodType;
-  settingsSchema: z.ZodType;
-  themeSchema: z.ZodType;
-}
 
 interface ThemePreset {
   name: string;
@@ -67,10 +53,10 @@ export function getAudioPresets(gameId: string): AudioPreset[] | undefined {
 // --- Prize Wheel schemas (from @brandtivate/prize-wheel) ---
 
 registerGameSchemas("prize-wheel", {
-  audioSchema: prizeWheelAudioSchema,
-  contentSchema: prizeWheelContentSchema,
-  settingsSchema: prizeWheelSettingsSchema,
-  themeSchema: prizeWheelThemeSchema,
+  audio: prizeWheelAudioSchema,
+  content: prizeWheelContentSchema,
+  settings: prizeWheelSettingsSchema,
+  theme: prizeWheelThemeSchema,
 });
 
 registerAudioPresets("prize-wheel", [

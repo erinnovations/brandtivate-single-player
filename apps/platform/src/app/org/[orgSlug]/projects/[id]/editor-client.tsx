@@ -496,12 +496,12 @@ export function ProjectEditorClient({
           <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
             <div>
               <h2 className="mb-4 font-medium text-lg">Game Content</h2>
-              {gameSchemas?.contentSchema ? (
+              {gameSchemas?.content ? (
                 <SchemaRenderer
                   fieldOverrides={contentFieldOverrides}
                   onValueChange={handleContentChange}
                   persistEndpoint={`${persistEndpoint}?section=content`}
-                  schema={gameSchemas.contentSchema}
+                  schema={gameSchemas.content}
                   values={content}
                 />
               ) : (
@@ -525,11 +525,11 @@ export function ProjectEditorClient({
         {/* Settings Tab */}
         <TabsContent className="mt-6" value="settings">
           <h2 className="mb-4 font-medium text-lg">Game Settings</h2>
-          {gameSchemas?.settingsSchema ? (
+          {gameSchemas?.settings ? (
             <SchemaRenderer
               onValueChange={handleSettingsChange}
               persistEndpoint={`${persistEndpoint}?section=settings`}
-              schema={gameSchemas.settingsSchema}
+              schema={gameSchemas.settings}
               values={settings}
             />
           ) : (
@@ -553,12 +553,12 @@ export function ProjectEditorClient({
                   presets={themePresets}
                 />
               )}
-              {gameSchemas?.themeSchema ? (
+              {gameSchemas?.theme ? (
                 <SchemaRenderer
                   fieldOverrides={THEME_FIELD_OVERRIDES}
                   onValueChange={handleThemeChange}
                   persistEndpoint={`${persistEndpoint}?section=theme`}
-                  schema={gameSchemas.themeSchema}
+                  schema={gameSchemas.theme}
                   values={theme}
                 />
               ) : (
@@ -590,12 +590,12 @@ export function ProjectEditorClient({
                   presets={audioPresets}
                 />
               )}
-              {gameSchemas?.audioSchema ? (
+              {gameSchemas?.audio ? (
                 <SchemaRenderer
                   fieldOverrides={AUDIO_FIELD_OVERRIDES}
                   onValueChange={handleAudioChange}
                   persistEndpoint={`${persistEndpoint}?section=audio`}
-                  schema={gameSchemas.audioSchema}
+                  schema={gameSchemas.audio}
                   values={audio}
                 />
               ) : (
