@@ -1,3 +1,4 @@
+import type { OrganizationType } from "@brandtivate/db/schemas/organization";
 import {
   type FilterQuery,
   type InferSchemaType,
@@ -7,11 +8,11 @@ import {
   Schema,
 } from "mongoose";
 import type {
-  AddCreditsOptions,
+  CreditOperationOptions,
   CreditTransactionType,
-  DeductCreditsOptions,
   TransactionHistoryOptions,
 } from "./types";
+import { CREDIT_TRANSACTION_TYPES } from "./types";
 
 const creditTransactionSchema = new Schema(
   {
@@ -19,7 +20,7 @@ const creditTransactionSchema = new Schema(
     type: {
       type: String,
       required: true,
-      enum: ["purchase", "activation-fee", "overage", "refund"],
+      enum: CREDIT_TRANSACTION_TYPES,
     },
     amount: { type: Number, required: true },
     description: { type: String },
@@ -40,10 +41,9 @@ const CreditTx = (models.CreditTransaction ??
     creditTransactionSchema
   )) as Model<CreditTransactionDoc>;
 
-async function getOrgModel() {
+async function getOrgModel(): Promise<Model<OrganizationType>> {
   const { Organization } = await import("@brandtivate/db/schemas/organization");
-  // biome-ignore lint/suspicious/noExplicitAny: Mongoose model union type workaround
-  return Organization as Model<any>;
+  return Organization as Model<OrganizationType>;
 }
 
 export async function checkBalance(orgId: string): Promise<number> {
@@ -52,11 +52,11 @@ export async function checkBalance(orgId: string): Promise<number> {
   if (!org) {
     throw new Error(`Organization not found: ${orgId}`);
   }
-  return (org as { creditBalance?: number }).creditBalance ?? 0;
+  return org.creditBalance ?? 0;
 }
 
 export async function addCredits(
-  options: AddCreditsOptions
+  options: CreditOperationOptions
 ): Promise<{ balance: number }> {
   const { amount, description, orgId, referenceId, type } = options;
 
@@ -86,12 +86,12 @@ export async function addCredits(
   });
 
   return {
-    balance: (updated as { creditBalance?: number }).creditBalance ?? 0,
+    balance: updated.creditBalance ?? 0,
   };
 }
 
 export async function deductCredits(
-  options: DeductCreditsOptions
+  options: CreditOperationOptions
 ): Promise<{ balance: number }> {
   const { amount, description, orgId, referenceId, type } = options;
 
@@ -125,7 +125,7 @@ export async function deductCredits(
   });
 
   return {
-    balance: (updated as { creditBalance?: number }).creditBalance ?? 0,
+    balance: updated.creditBalance ?? 0,
   };
 }
 

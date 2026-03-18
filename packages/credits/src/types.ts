@@ -1,27 +1,13 @@
-export type CreditTransactionType =
-  | "activation-fee"
-  | "overage"
-  | "purchase"
-  | "refund";
+export const CREDIT_TRANSACTION_TYPES = [
+  "activation-fee",
+  "overage",
+  "purchase",
+  "refund",
+] as const;
 
-export interface CreditTransaction {
-  amount: number;
-  createdAt: Date;
-  description?: string;
-  orgId: string;
-  referenceId?: string;
-  type: CreditTransactionType;
-}
+export type CreditTransactionType = (typeof CREDIT_TRANSACTION_TYPES)[number];
 
-export interface AddCreditsOptions {
-  amount: number;
-  description?: string;
-  orgId: string;
-  referenceId?: string;
-  type: CreditTransactionType;
-}
-
-export interface DeductCreditsOptions {
+export interface CreditOperationOptions {
   amount: number;
   description?: string;
   orgId: string;
