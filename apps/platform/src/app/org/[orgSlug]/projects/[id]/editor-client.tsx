@@ -30,6 +30,7 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useFetch } from "../../../../../hooks/use-fetch";
 import { STATUS_COLORS } from "../../../../../lib/constants/status";
 import {
   getAudioPresets,
@@ -118,32 +119,22 @@ export function ProjectEditorClient({
   const [renewing, setRenewing] = useState(false);
 
   // Fetch current activation on mount
+  const { data: activationData } = useFetch<{ activation: ActivationData | null }>(`/api/activations?projectId=${project._id}`);
   useEffect(() => {
-    async function fetchActivation() {
-      try {
-        const res = await fetch(`/api/activations?projectId=${project._id}`);
-        if (res.ok) {
-          const json = (await res.json()) as {
-            activation: ActivationData | null;
-          };
-          setActivation(json.activation);
-          if (json.activation?.status === "active") {
-            setProjectStatus("active");
-          }
-        }
-      } catch {
-        // Ignore fetch errors
+    if (activationData) {
+      setActivation(activationData.activation);
+      if (activationData.activation?.status === "active") {
+        setProjectStatus("active");
       }
     }
-    fetchActivation().catch(() => undefined);
-  }, [project._id]);
+  }, [activationData]);
 
+  const { data: fetchedPrizes } = useFetch<SerializedPrize[]>(`/api/projects/${project._id}/prizes`);
   useEffect(() => {
-    fetch(`/api/projects/${project._id}/prizes`)
-      .then((res) => res.json())
-      .then((data: SerializedPrize[]) => setPrizes(data))
-      .catch(() => undefined);
-  }, [project._id]);
+    if (fetchedPrizes) {
+      setPrizes(fetchedPrizes);
+    }
+  }, [fetchedPrizes]);
 
   const contentFieldOverrides = useMemo(() => {
     const prizeOptions = prizes.map((p) => ({

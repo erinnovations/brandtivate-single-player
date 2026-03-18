@@ -21,7 +21,9 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { useFetch } from "../../../../../../hooks/use-fetch";
 import {
   CartesianGrid,
   Cell,
@@ -80,14 +82,12 @@ export function ProjectAnalyticsClient({
   orgSlug,
   project,
 }: ProjectAnalyticsClientProps) {
-  const [data, setData] = useState<AnalyticsData | null>(null);
-  const [loading, setLoading] = useState(true);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [chartInterval, setChartInterval] = useState<TimeInterval>("1d");
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const fetchAnalytics = useCallback(async () => {
+  const url = useMemo(() => {
     const params = new URLSearchParams();
     if (dateFrom) {
       params.set("from", dateFrom);
@@ -96,33 +96,23 @@ export function ProjectAnalyticsClient({
       params.set("to", dateTo);
     }
     params.set("interval", chartInterval);
-
     const qs = params.toString();
-    const url = `/api/analytics/project/${project._id}${qs ? `?${qs}` : ""}`;
-
-    const res = await fetch(url);
-    if (res.ok) {
-      const json = (await res.json()) as AnalyticsData;
-      setData(json);
-    }
-    setLoading(false);
+    return `/api/analytics/project/${project._id}${qs ? `?${qs}` : ""}`;
   }, [project._id, dateFrom, dateTo, chartInterval]);
 
-  useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
+  const { data, loading, refetch } = useFetch<AnalyticsData>(url);
 
   // Real-time updates every 30s for active projects
   useEffect(() => {
     if (project.status === "active") {
-      intervalRef.current = setInterval(fetchAnalytics, 30_000);
+      intervalRef.current = setInterval(refetch, 30_000);
       return () => {
         if (intervalRef.current) {
           clearInterval(intervalRef.current);
         }
       };
     }
-  }, [project.status, fetchAnalytics]);
+  }, [project.status, refetch]);
 
   function handleExportSessions(activationId?: string) {
     const params = new URLSearchParams({ type: "sessions" });
@@ -186,10 +176,7 @@ export function ProjectAnalyticsClient({
         </div>
         <div className="flex items-center gap-2">
           <Button
-            onClick={() => {
-              setLoading(true);
-              fetchAnalytics();
-            }}
+            onClick={refetch}
             size="sm"
             variant="outline"
           >

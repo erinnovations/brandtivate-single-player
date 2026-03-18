@@ -13,31 +13,29 @@ import {
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { PersistIndicator } from "./persist-indicator";
 import type { PersistStatus } from "@brandtivate/schema-renderer/types";
+
+import { useFetch } from "../../../../../../hooks/use-fetch";
+import { PersistIndicator } from "./persist-indicator";
 import type { SerializedPrize } from "./types";
 
 const CSV_SPLIT_RE = /[\n,]/;
 
 export function PrizeLibraryTab({ onPrizesChange, projectId }: { onPrizesChange?: (prizes: SerializedPrize[]) => void; projectId: string }) {
+  const endpoint = `/api/projects/${projectId}/prizes`;
+  const { data: initialPrizes, loading } = useFetch<SerializedPrize[]>(endpoint);
   const [prizes, setPrizes] = useState<SerializedPrize[]>([]);
-  const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, PersistStatus>>({});
-  const endpoint = `/api/projects/${projectId}/prizes`;
 
-  // Fetch prizes on mount
+  // Sync fetched data into local state for CRUD mutations
   useEffect(() => {
-    fetch(endpoint)
-      .then((res) => res.json())
-      .then((data: SerializedPrize[]) => {
-        setPrizes(data);
-        onPrizesChange?.(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, [endpoint, onPrizesChange]);
+    if (initialPrizes) {
+      setPrizes(initialPrizes);
+      onPrizesChange?.(initialPrizes);
+    }
+  }, [initialPrizes, onPrizesChange]);
 
   const handleCreate = useCallback(
     (data: Omit<SerializedPrize, "_id" | "stockUsed">) => {

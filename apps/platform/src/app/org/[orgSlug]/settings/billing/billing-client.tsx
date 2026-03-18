@@ -9,8 +9,9 @@ import {
   CardTitle,
 } from "@brandtivate/ui/components/card";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
+import { useFetch } from "../../../../../hooks/use-fetch";
 import { CREDIT_PACKS } from "../../../../../lib/constants/credit-packs";
 
 interface Transaction {
@@ -33,8 +34,7 @@ interface BillingClientProps {
 
 export function BillingClient({ orgId, orgSlug }: BillingClientProps) {
   const searchParams = useSearchParams();
-  const [data, setData] = useState<BillingData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, error: fetchError, loading } = useFetch<BillingData>(`/api/orgs/${orgId}/billing`);
   const [purchasing, setPurchasing] = useState<string | null>(null);
   const [error, setError] = useState("");
 
@@ -44,24 +44,6 @@ export function BillingClient({ orgId, orgSlug }: BillingClientProps) {
   const canceled =
     searchParams.get("canceled") === "true" ||
     searchParams.get("credits_canceled") === "true";
-
-  const fetchBilling = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/orgs/${orgId}/billing`);
-      if (res.ok) {
-        const json = (await res.json()) as BillingData;
-        setData(json);
-      }
-    } catch {
-      setError("Failed to load billing data");
-    } finally {
-      setLoading(false);
-    }
-  }, [orgId]);
-
-  useEffect(() => {
-    fetchBilling().catch(() => undefined);
-  }, [fetchBilling]);
 
   async function handlePurchase(packId: string) {
     setPurchasing(packId);
@@ -111,7 +93,7 @@ export function BillingClient({ orgId, orgSlug }: BillingClientProps) {
           Payment was canceled.
         </div>
       )}
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      {(error || fetchError) && <p className="text-destructive text-sm">{error || fetchError}</p>}
 
       <Card>
         <CardHeader>

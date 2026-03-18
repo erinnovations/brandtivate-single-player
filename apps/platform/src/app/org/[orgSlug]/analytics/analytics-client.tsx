@@ -11,7 +11,7 @@ import { Input } from "@brandtivate/ui/components/input";
 import { Label } from "@brandtivate/ui/components/label";
 import { BarChart3, Loader2, TrendingUp, Zap } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -23,6 +23,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+import { useFetch } from "../../../../hooks/use-fetch";
 
 interface OrgAnalyticsData {
   creditUsageOverTime: Array<{ credits: number; date: string }>;
@@ -46,12 +48,10 @@ export function OrgAnalyticsClient({
   orgId,
   orgSlug,
 }: OrgAnalyticsClientProps) {
-  const [data, setData] = useState<OrgAnalyticsData | null>(null);
-  const [loading, setLoading] = useState(true);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
-  const fetchAnalytics = useCallback(async () => {
+  const url = useMemo(() => {
     const params = new URLSearchParams();
     if (dateFrom) {
       params.set("from", dateFrom);
@@ -59,21 +59,11 @@ export function OrgAnalyticsClient({
     if (dateTo) {
       params.set("to", dateTo);
     }
-
     const qs = params.toString();
-    const url = `/api/analytics/org/${orgId}${qs ? `?${qs}` : ""}`;
-
-    const res = await fetch(url);
-    if (res.ok) {
-      const json = (await res.json()) as OrgAnalyticsData;
-      setData(json);
-    }
-    setLoading(false);
+    return `/api/analytics/org/${orgId}${qs ? `?${qs}` : ""}`;
   }, [orgId, dateFrom, dateTo]);
 
-  useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
+  const { data, loading } = useFetch<OrgAnalyticsData>(url);
 
   if (loading) {
     return (
