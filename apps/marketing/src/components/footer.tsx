@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "./icons";
 
 export function Footer() {
   return (
@@ -10,29 +11,7 @@ export function Footer() {
         <div className="grid gap-12 md:grid-cols-4">
           <div className="md:col-span-1">
             <Link className="flex items-center gap-2.5" href="/">
-              <div
-                className="flex h-8 w-8 items-center justify-center rounded-lg"
-                style={{
-                  background:
-                    "linear-gradient(135deg, var(--brand-coral), var(--brand-amber))",
-                }}
-              >
-                <svg
-                  aria-hidden="true"
-                  fill="none"
-                  height="18"
-                  stroke="white"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2.5"
-                  viewBox="0 0 24 24"
-                  width="18"
-                >
-                  <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
-                  <line x1="12" x2="12" y1="22" y2="15.5" />
-                  <polyline points="22 8.5 12 15.5 2 8.5" />
-                </svg>
-              </div>
+              <BrandLogo />
               <span
                 className="text-lg text-white"
                 style={{ fontFamily: "'Instrument Serif', serif" }}

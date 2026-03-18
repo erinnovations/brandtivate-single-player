@@ -1,5 +1,6 @@
 import { clerkAdapter } from "@brandtivate/auth/clerk";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { DashboardNav } from "../../../components/dashboard-nav";
@@ -11,6 +12,7 @@ export default async function OrgLayout({
   children: ReactNode;
   params: Promise<{ orgSlug: string }>;
 }) {
+  await connection();
   const { orgSlug } = await params;
   const session = await clerkAdapter.getSession();
 

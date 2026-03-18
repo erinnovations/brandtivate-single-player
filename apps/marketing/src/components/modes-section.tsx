@@ -1,3 +1,5 @@
+import { SectionHeader } from "./section-header";
+
 const modes = [
   {
     name: "Kiosk",
@@ -102,27 +104,16 @@ export function ModesSection() {
     >
       <div className="grain-overlay pointer-events-none absolute inset-0 opacity-50" />
       <div className="relative mx-auto max-w-6xl px-6">
-        <div className="mb-16 text-center">
-          <p
-            className="mb-3 font-semibold text-sm uppercase tracking-wide"
-            style={{ color: "var(--brand-coral)" }}
-          >
-            Play Modes
-          </p>
-          <h2
-            className="mb-4 text-3xl tracking-tight md:text-4xl lg:text-5xl"
-            style={{
-              fontFamily: "'Instrument Serif', serif",
-              color: "var(--brand-navy)",
-            }}
-          >
-            One game, <span className="italic">four</span> ways to play
-          </h2>
-          <p className="mx-auto max-w-xl text-[oklch(0.45_0_0)] text-base leading-relaxed md:text-lg">
-            Every game supports all four modes out of the box. Choose the setup
-            that fits your venue.
-          </p>
-        </div>
+        <SectionHeader
+          centered
+          description="Every game supports all four modes out of the box. Choose the setup that fits your venue."
+          heading={
+            <>
+              One game, <span className="italic">four</span> ways to play
+            </>
+          }
+          label="Play Modes"
+        />
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {modes.map((mode, i) => (

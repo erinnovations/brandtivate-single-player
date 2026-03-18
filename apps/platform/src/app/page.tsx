@@ -1,7 +1,9 @@
 import { clerkAdapter } from "@brandtivate/auth/clerk";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 export default async function Home() {
+  await connection();
   const session = await clerkAdapter.getSession();
 
   if (!session) {

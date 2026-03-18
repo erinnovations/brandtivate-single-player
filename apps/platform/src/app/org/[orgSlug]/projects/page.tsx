@@ -2,6 +2,7 @@ import { clerkAdapter } from "@brandtivate/auth/clerk";
 import { Organization } from "@brandtivate/db/schemas/organization";
 import type { Model } from "mongoose";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 import { getCachedProjectsForOrg } from "../../../../lib/cached-queries";
 import { ensureDb } from "../../../../lib/db";
@@ -12,6 +13,7 @@ export default async function ProjectsPage({
 }: {
   params: Promise<{ orgSlug: string }>;
 }) {
+  await connection();
   const { orgSlug } = await params;
   const session = await clerkAdapter.getSession();
 

@@ -8,62 +8,19 @@ import {
   CardTitle,
 } from "@brandtivate/ui/components/card";
 import type { Metadata } from "next";
+import { CheckIcon } from "../../components/icons";
+import {
+  creditPacks,
+  faqItems,
+  howCreditsWork,
+  includedFeatures,
+} from "./data";
 
 export const metadata: Metadata = {
   title: "Pricing",
   description:
     "Simple credit-based pricing for Brandtivate. Buy credits, activate games, and only pay for what you use.",
 };
-
-const creditPacks = [
-  {
-    name: "Starter",
-    credits: 100,
-    price: 29,
-    perCredit: "0.29",
-    highlight: false,
-    description: "Perfect for trying out a single event",
-  },
-  {
-    name: "Growth",
-    credits: 500,
-    price: 99,
-    perCredit: "0.20",
-    highlight: true,
-    description: "Best value for regular events",
-  },
-  {
-    name: "Scale",
-    credits: 1000,
-    price: 179,
-    perCredit: "0.18",
-    highlight: false,
-    description: "For teams running multiple campaigns",
-  },
-];
-
-const faqItems = [
-  {
-    q: "What are credits used for?",
-    a: "Credits are used to activate games. Each activation includes a base fee and a set number of plays. If you exceed the included plays, you can enable overage billing at a small per-play cost.",
-  },
-  {
-    q: "How long does an activation last?",
-    a: "Each activation lasts 24 hours from the moment you activate. You can enable auto-renewal to keep your game running across multi-day events.",
-  },
-  {
-    q: "Can I test games before paying?",
-    a: "Absolutely. All projects start in draft/test mode — completely free. You can fully customize and test your game with up to 3 devices before spending any credits.",
-  },
-  {
-    q: "Do credits expire?",
-    a: "No. Credits never expire. Buy them when you need them and use them at your own pace.",
-  },
-  {
-    q: "Can I invite my team?",
-    a: "Yes. Each organization supports multiple team members with role-based access: admins, creators, and operators.",
-  },
-];
 
 export default function PricingPage() {
   return (
@@ -157,22 +114,7 @@ export default function PricingPage() {
                       className="flex items-center gap-2 text-[oklch(0.4_0_0)] text-sm"
                       key={item}
                     >
-                      <svg
-                        aria-hidden="true"
-                        className="shrink-0"
-                        fill="none"
-                        height="14"
-                        viewBox="0 0 16 16"
-                        width="14"
-                      >
-                        <path
-                          d="M4 8l3 3 5-5"
-                          stroke="var(--brand-coral)"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="1.5"
-                        />
-                      </svg>
+                      <CheckIcon className="shrink-0" />
                       {item}
                     </li>
                   ))}
@@ -214,26 +156,7 @@ export default function PricingPage() {
           </h2>
 
           <div className="grid gap-5 md:grid-cols-3">
-            {[
-              {
-                step: "1",
-                title: "Buy Credits",
-                description:
-                  "Purchase a credit pack. Credits are added to your organization and never expire.",
-              },
-              {
-                step: "2",
-                title: "Activate a Game",
-                description:
-                  "When your game is ready, activate it. A base fee is deducted and includes a bundle of plays.",
-              },
-              {
-                step: "3",
-                title: "Go Live",
-                description:
-                  "Your game runs for 24 hours. Enable overage for extra plays, or auto-renew for multi-day events.",
-              },
-            ].map((item) => (
+            {howCreditsWork.map((item) => (
               <div
                 className="rounded-2xl border border-[oklch(0_0_0_/_0.06)] bg-[oklch(0.99_0_0)] p-6"
                 key={item.step}
@@ -273,20 +196,7 @@ export default function PricingPage() {
             Everything included with every plan
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-            {[
-              "Unlimited projects",
-              "All game types",
-              "All four play modes",
-              "Full brand customization",
-              "Lead capture forms",
-              "Prize management",
-              "Real-time analytics",
-              "CSV data export",
-              "Team collaboration",
-              "Org-level branding",
-              "Multi-language support",
-              "Free test mode",
-            ].map((item) => (
+            {includedFeatures.map((item) => (
               <div
                 className="flex items-center gap-2.5 rounded-xl border border-[oklch(0_0_0_/_0.05)] bg-white p-3.5"
                 key={item}
@@ -295,21 +205,7 @@ export default function PricingPage() {
                   className="h-5 w-5 shrink-0 rounded-full border-0 p-0"
                   style={{ background: "oklch(0.72 0.18 25 / 0.12)" }}
                 >
-                  <svg
-                    aria-hidden="true"
-                    fill="none"
-                    height="12"
-                    viewBox="0 0 16 16"
-                    width="12"
-                  >
-                    <path
-                      d="M4 8l3 3 5-5"
-                      stroke="var(--brand-coral)"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                    />
-                  </svg>
+                  <CheckIcon size={12} strokeWidth={2} />
                 </Badge>
                 <span
                   className="font-medium text-sm"

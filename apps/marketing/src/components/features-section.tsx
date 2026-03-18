@@ -1,3 +1,5 @@
+import { SectionHeader } from "./section-header";
+
 const features = [
   {
     icon: (
@@ -148,27 +150,15 @@ export function FeaturesSection() {
   return (
     <section className="relative py-24 md:py-32" id="features">
       <div className="mx-auto max-w-6xl px-6">
-        <div className="mb-16 max-w-2xl">
-          <p
-            className="mb-3 font-semibold text-sm uppercase tracking-wide"
-            style={{ color: "var(--brand-coral)" }}
-          >
-            Features
-          </p>
-          <h2
-            className="mb-4 text-3xl tracking-tight md:text-4xl lg:text-5xl"
-            style={{
-              fontFamily: "'Instrument Serif', serif",
-              color: "var(--brand-navy)",
-            }}
-          >
-            Everything you need to <span className="italic">engage</span>
-          </h2>
-          <p className="text-[oklch(0.45_0_0)] text-base leading-relaxed md:text-lg">
-            From branding to analytics, Brandtivate handles the complexity so
-            you can focus on creating memorable experiences.
-          </p>
-        </div>
+        <SectionHeader
+          description="From branding to analytics, Brandtivate handles the complexity so you can focus on creating memorable experiences."
+          heading={
+            <>
+              Everything you need to <span className="italic">engage</span>
+            </>
+          }
+          label="Features"
+        />
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature) => (

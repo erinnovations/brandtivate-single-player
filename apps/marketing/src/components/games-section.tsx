@@ -1,31 +1,22 @@
 import { Badge } from "@brandtivate/ui/components/badge";
 import { Button } from "@brandtivate/ui/components/button";
+import { CircleCheckIcon } from "./icons";
+import { SectionHeader } from "./section-header";
 
 export function GamesSection() {
   return (
     <section className="relative py-24 md:py-32" id="games">
       <div className="mx-auto max-w-6xl px-6">
-        <div className="mb-16 text-center">
-          <p
-            className="mb-3 font-semibold text-sm uppercase tracking-wide"
-            style={{ color: "var(--brand-coral)" }}
-          >
-            Game Library
-          </p>
-          <h2
-            className="mb-4 text-3xl tracking-tight md:text-4xl lg:text-5xl"
-            style={{
-              fontFamily: "'Instrument Serif', serif",
-              color: "var(--brand-navy)",
-            }}
-          >
-            Games that <span className="italic">delight</span>
-          </h2>
-          <p className="mx-auto max-w-xl text-[oklch(0.45_0_0)] text-base leading-relaxed md:text-lg">
-            Start with our Prize Wheel — more games coming soon. Each one is
-            fully customizable and supports all play modes.
-          </p>
-        </div>
+        <SectionHeader
+          centered
+          description="Start with our Prize Wheel — more games coming soon. Each one is fully customizable and supports all play modes."
+          heading={
+            <>
+              Games that <span className="italic">delight</span>
+            </>
+          }
+          label="Game Library"
+        />
 
         {/* Prize Wheel showcase */}
         <div className="overflow-hidden rounded-3xl border border-[oklch(0_0_0_/_0.06)] bg-white shadow-[oklch(0_0_0_/_0.04)] shadow-xl">
@@ -187,28 +178,7 @@ export function GamesSection() {
                     className="flex items-start gap-2.5 text-[oklch(0.4_0_0)] text-sm"
                     key={item}
                   >
-                    <svg
-                      aria-hidden="true"
-                      className="mt-0.5 shrink-0"
-                      fill="none"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      width="16"
-                    >
-                      <circle
-                        cx="8"
-                        cy="8"
-                        fill="oklch(0.72 0.18 25 / 0.12)"
-                        r="8"
-                      />
-                      <path
-                        d="M5 8l2 2 4-4"
-                        stroke="var(--brand-coral)"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="1.5"
-                      />
-                    </svg>
+                    <CircleCheckIcon className="mt-0.5 shrink-0" />
                     {item}
                   </li>
                 ))}

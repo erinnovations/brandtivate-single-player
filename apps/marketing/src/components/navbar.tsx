@@ -1,34 +1,13 @@
 import { Button } from "@brandtivate/ui/components/button";
 import Link from "next/link";
+import { BrandLogo } from "./icons";
 
 export function Navbar() {
   return (
     <nav className="fixed top-0 right-0 left-0 z-50 border-[oklch(0.22_0.04_265_/_0.06)] border-b bg-white/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <Link className="flex items-center gap-2.5" href="/">
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg"
-            style={{
-              background:
-                "linear-gradient(135deg, var(--brand-coral), var(--brand-amber))",
-            }}
-          >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              height="18"
-              stroke="white"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2.5"
-              viewBox="0 0 24 24"
-              width="18"
-            >
-              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
-              <line x1="12" x2="12" y1="22" y2="15.5" />
-              <polyline points="22 8.5 12 15.5 2 8.5" />
-            </svg>
-          </div>
+          <BrandLogo />
           <span
             className="text-lg tracking-tight"
             style={{
