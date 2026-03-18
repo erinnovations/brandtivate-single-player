@@ -1,25 +1,20 @@
 import type {
   GameAction,
   GameRegistryEntry,
-  HandleActionResult,
   SideEffect,
 } from "@brandtivate/game-registry/types";
-import type { Model } from "mongoose";
-import { ensureDb } from "./db";
+import type { GameSessionState } from "./session-persistence";
+import {
+  cleanupExpiredSessions,
+  persistSession,
+  recordPlay,
+  recoverSessions,
+  removePersistedProjectSessions,
+  removePersistedSession,
+} from "./session-persistence";
+import { SessionTimerManager } from "./session-timers";
 
-/**
- * In-memory game session state.
- */
-interface GameSessionState {
-  activationId: string | null;
-  content: Record<string, unknown>;
-  createdAt: number;
-  gameId: string;
-  lastLeadData: Record<string, unknown> | null;
-  projectId: string;
-  settings: Record<string, unknown>;
-  state: Record<string, unknown>;
-}
+export type { GameSessionState } from "./session-persistence";
 
 /**
  * Result of creating a new session.
@@ -43,13 +38,19 @@ interface ActionResult {
  */
 class GameSessionManager {
   private readonly sessions = new Map<string, GameSessionState>();
-  private readonly spinTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly timers = new SessionTimerManager();
   private cleanupInterval: ReturnType<typeof setInterval> | null = null;
-  onSpinAutoComplete: ((sessionId: string) => void) | null = null;
+
+  get onSpinAutoComplete(): ((sessionId: string) => void) | null {
+    return this.timers.onSpinAutoComplete;
+  }
+
+  set onSpinAutoComplete(cb: ((sessionId: string) => void) | null) {
+    this.timers.onSpinAutoComplete = cb;
+  }
 
   /**
    * Create a new game session.
-   * Loads the game from registry, initializes state via createInitialState.
    */
   async createSession(
     projectId: string,
@@ -74,9 +75,7 @@ class GameSessionManager {
     };
 
     this.sessions.set(sessionId, session);
-
-    // Persist to MongoDB for recovery
-    await this.persistSession(sessionId, session);
+    await persistSession(sessionId, session);
 
     return { sessionId, state: session.state };
   }
@@ -95,7 +94,7 @@ class GameSessionManager {
       throw new GameSessionError("Session not found", "SESSION_NOT_FOUND");
     }
 
-    const result: HandleActionResult = game.server.handleAction(
+    const result = game.server.handleAction(
       action,
       session.state,
       session.content,
@@ -112,81 +111,32 @@ class GameSessionManager {
       }
     }
 
-    // Persist updated state
-    await this.persistSession(sessionId, session);
+    await persistSession(sessionId, session);
 
     // Schedule server-side spin auto-complete timeout
     if (action.type === "spin") {
-      this.scheduleSpinTimeout(sessionId, session, game);
+      this.timers.scheduleSpinTimeout(sessionId, session, game, (id) =>
+        this.sessions.get(id)
+      );
     }
 
     // Clear spin timer and record play on spin-complete
     if (action.type === "spin-complete") {
-      this.clearSpinTimer(sessionId);
-      this.recordPlay(session).catch(() => {
+      this.timers.clearTimer(sessionId);
+      recordPlay(session).catch(() => {
         // Play recording failure is non-fatal
       });
     }
 
     // Clear spin timer on reset
     if (action.type === "reset") {
-      this.clearSpinTimer(sessionId);
+      this.timers.clearTimer(sessionId);
     }
 
     return {
       sideEffects: result.sideEffects,
       state: session.state,
     };
-  }
-
-  /**
-   * Schedule a server-side timeout to auto-complete a spin.
-   * If spin-complete is not received within the spin duration + buffer,
-   * the server automatically completes the spin.
-   */
-  private scheduleSpinTimeout(
-    sessionId: string,
-    session: GameSessionState,
-    game: GameRegistryEntry
-  ): void {
-    this.clearSpinTimer(sessionId);
-
-    const spinDuration = ((session.settings.spinDuration as number) || 4) * 1000;
-    const buffer = 3000;
-
-    const timer = setTimeout(async () => {
-      this.spinTimers.delete(sessionId);
-      const current = this.sessions.get(sessionId);
-      if (!current || !current.state.spinning) {
-        return;
-      }
-
-      // Auto-complete the spin server-side
-      try {
-        const result = game.server.handleAction(
-          { type: "spin-complete", payload: {} },
-          current.state,
-          current.content,
-          current.settings
-        );
-        current.state = result.state as Record<string, unknown>;
-        await this.persistSession(sessionId, current);
-        this.recordPlay(current).catch(() => undefined);
-        this.onSpinAutoComplete?.(sessionId);
-      } catch {
-        // Non-fatal
-      }
-    }, spinDuration + buffer);
-
-    this.spinTimers.set(sessionId, timer);
-  }
-
-  private clearSpinTimer(sessionId: string): void {
-    const timer = this.spinTimers.get(sessionId);
-    if (timer) {
-      clearTimeout(timer);
-      this.spinTimers.delete(sessionId);
-    }
   }
 
   /**
@@ -207,8 +157,9 @@ class GameSessionManager {
    * Delete a session and remove from persistence.
    */
   async deleteSession(sessionId: string): Promise<void> {
+    this.timers.clearTimer(sessionId);
     this.sessions.delete(sessionId);
-    await this.removePersistedSession(sessionId);
+    await removePersistedSession(sessionId);
   }
 
   /**
@@ -218,13 +169,14 @@ class GameSessionManager {
     const removed: string[] = [];
     for (const [sessionId, session] of this.sessions) {
       if (session.projectId === projectId) {
+        this.timers.clearTimer(sessionId);
         this.sessions.delete(sessionId);
         removed.push(sessionId);
       }
     }
 
     if (removed.length > 0) {
-      await this.removePersistedProjectSessions(projectId);
+      await removePersistedProjectSessions(projectId);
     }
 
     return removed;
@@ -233,47 +185,12 @@ class GameSessionManager {
   /**
    * Recover sessions from MongoDB after a server restart.
    */
-  async recoverSessions(): Promise<number> {
-    await ensureDb();
-
-    const { GameSession } = await import(
-      "@brandtivate/db/schemas/game-session"
-    );
-    // biome-ignore lint/suspicious/noExplicitAny: dynamic model import
-    const GameSessionModel = GameSession as Model<any>;
-
-    const docs = await GameSessionModel.find({}).lean();
-    let count = 0;
-
-    for (const doc of docs) {
-      const sessionId = doc.sessionId as string;
-
-      // Skip if already in memory
-      if (this.sessions.has(sessionId)) {
-        continue;
-      }
-
-      this.sessions.set(sessionId, {
-        activationId: doc.activationId ? String(doc.activationId) : null,
-        content: (doc.state as Record<string, unknown>) ?? {},
-        createdAt: doc.createdAt
-          ? new Date(doc.createdAt as string).getTime()
-          : Date.now(),
-        gameId: doc.gameId as string,
-        lastLeadData: null,
-        projectId: String(doc.projectId),
-        settings: {},
-        state: (doc.state as Record<string, unknown>) ?? {},
-      });
-      count += 1;
-    }
-
-    return count;
+  recoverSessions(): Promise<number> {
+    return recoverSessions(this.sessions);
   }
 
   /**
    * Start periodic cleanup of expired sessions.
-   * Checks activations and removes sessions for expired ones.
    */
   startCleanupInterval(
     intervalMs: number,
@@ -284,7 +201,10 @@ class GameSessionManager {
     }
 
     this.cleanupInterval = setInterval(() => {
-      this.cleanupExpiredSessions(onCleanup).catch(() => undefined);
+      cleanupExpiredSessions(
+        (projectId) => this.cleanupProjectSessions(projectId),
+        onCleanup
+      ).catch(() => undefined);
     }, intervalMs);
   }
 
@@ -316,132 +236,6 @@ class GameSessionManager {
       }
     }
     return ids;
-  }
-
-  /**
-   * Record a completed play: create a PlayerSession and increment Activation.playCount.
-   */
-  private async recordPlay(
-    session: GameSessionState
-  ): Promise<void> {
-    await ensureDb();
-
-    const { PlayerSession } = await import(
-      "@brandtivate/db/schemas/player-session"
-    );
-    // biome-ignore lint/suspicious/noExplicitAny: dynamic model import
-    const PlayerSessionModel = PlayerSession as Model<any>;
-
-    const outcome = (session.state as Record<string, unknown>).result ?? null;
-    const leadData = session.lastLeadData;
-
-    await PlayerSessionModel.create({
-      projectId: session.projectId,
-      ...(session.activationId ? { activationId: session.activationId } : {}),
-      outcome,
-      ...(leadData ? { leadData } : {}),
-    });
-
-    if (session.activationId) {
-      const { Activation } = await import(
-        "@brandtivate/db/schemas/activation"
-      );
-      // biome-ignore lint/suspicious/noExplicitAny: dynamic model import
-      const ActivationModel = Activation as Model<any>;
-
-      await ActivationModel.findByIdAndUpdate(session.activationId, {
-        $inc: { playCount: 1 },
-      });
-    }
-  }
-
-  private async cleanupExpiredSessions(
-    onCleanup: (sessionIds: string[]) => void
-  ): Promise<void> {
-    await ensureDb();
-
-    const { Activation } = await import("@brandtivate/db/schemas/activation");
-    // biome-ignore lint/suspicious/noExplicitAny: dynamic model import
-    const ActivationModel = Activation as Model<any>;
-
-    // Find project IDs with expired activations
-    const expiredActivations = await ActivationModel.find({
-      expiresAt: { $lte: new Date() },
-      status: "active",
-    })
-      .select("projectId")
-      .lean();
-
-    for (const activation of expiredActivations) {
-      const projectId = String(activation.projectId);
-      const removed = await this.cleanupProjectSessions(projectId);
-      if (removed.length > 0) {
-        onCleanup(removed);
-      }
-    }
-  }
-
-  private async persistSession(
-    sessionId: string,
-    session: GameSessionState
-  ): Promise<void> {
-    try {
-      await ensureDb();
-
-      const { GameSession } = await import(
-        "@brandtivate/db/schemas/game-session"
-      );
-      // biome-ignore lint/suspicious/noExplicitAny: dynamic model import
-      const GameSessionModel = GameSession as Model<any>;
-
-      await GameSessionModel.findOneAndUpdate(
-        { sessionId },
-        {
-          activationId: session.activationId ?? undefined,
-          gameId: session.gameId,
-          projectId: session.projectId,
-          sessionId,
-          state: session.state,
-        },
-        { upsert: true }
-      );
-    } catch {
-      // Persistence failure is non-fatal — in-memory state is primary
-    }
-  }
-
-  private async removePersistedSession(sessionId: string): Promise<void> {
-    try {
-      await ensureDb();
-
-      const { GameSession } = await import(
-        "@brandtivate/db/schemas/game-session"
-      );
-      // biome-ignore lint/suspicious/noExplicitAny: dynamic model import
-      const GameSessionModel = GameSession as Model<any>;
-
-      await GameSessionModel.deleteOne({ sessionId });
-    } catch {
-      // Non-fatal
-    }
-  }
-
-  private async removePersistedProjectSessions(
-    projectId: string
-  ): Promise<void> {
-    try {
-      await ensureDb();
-
-      const { GameSession } = await import(
-        "@brandtivate/db/schemas/game-session"
-      );
-      // biome-ignore lint/suspicious/noExplicitAny: dynamic model import
-      const GameSessionModel = GameSession as Model<any>;
-
-      await GameSessionModel.deleteMany({ projectId });
-    } catch {
-      // Non-fatal
-    }
   }
 }
 
