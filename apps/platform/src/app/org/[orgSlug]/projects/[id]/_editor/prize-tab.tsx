@@ -14,7 +14,8 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PersistIndicator } from "./persist-indicator";
-import type { PersistStatus, SerializedPrize } from "./types";
+import type { PersistStatus } from "@brandtivate/schema-renderer/types";
+import type { SerializedPrize } from "./types";
 
 const CSV_SPLIT_RE = /[\n,]/;
 

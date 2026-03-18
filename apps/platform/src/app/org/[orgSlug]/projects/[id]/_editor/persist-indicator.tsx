@@ -1,6 +1,6 @@
 import { Check, Loader2, X } from "lucide-react";
 
-import type { PersistStatus } from "./types";
+import type { PersistStatus } from "@brandtivate/schema-renderer/types";
 
 export function PersistIndicator({ status }: { status: PersistStatus }) {
   if (status === "saving") {

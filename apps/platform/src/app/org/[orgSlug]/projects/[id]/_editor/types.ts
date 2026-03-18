@@ -54,5 +54,3 @@ export interface SerializedPrize {
   stockUsed: number;
   type: "physical" | "virtual";
 }
-
-export type PersistStatus = "error" | "idle" | "saved" | "saving";
