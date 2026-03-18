@@ -20,21 +20,12 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { CREDIT_PACKS } from "../../../../../../lib/constants/credit-packs";
+
 import type { ActivationData } from "./types";
 
 const BASE_FEE_CREDITS = 50;
 const INCLUDED_PLAYS = 500;
-
-export const CREDIT_PACKS = [
-  { credits: 100, id: "pack_100", label: "100 Credits", price: "$10" },
-  { credits: 500, id: "pack_500", label: "500 Credits", price: "$40" },
-  {
-    credits: 1000,
-    id: "pack_1000",
-    label: "1,000 Credits",
-    price: "$70",
-  },
-];
 
 export function ActivationStatusBar({
   activation,
@@ -242,7 +233,7 @@ export function ActivateDialog({
                     type="button"
                   >
                     <div className="font-medium">{pack.label}</div>
-                    <div className="text-amber-600">{pack.price}</div>
+                    <div className="text-amber-600">{pack.displayPrice}</div>
                   </button>
                 ))}
               </div>

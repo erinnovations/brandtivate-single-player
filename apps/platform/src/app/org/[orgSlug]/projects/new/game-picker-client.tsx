@@ -28,6 +28,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 
+import {
+	ENGINE_LABELS,
+	MODE_DESCRIPTIONS,
+	MODE_LABELS,
+} from "../../../../../lib/constants/labels";
+
 interface SerializedGame {
   description: string;
   engine: Engine;
@@ -45,24 +51,6 @@ interface GamePickerClientProps {
   orgSlug: string;
 }
 
-const MODE_LABELS: Record<string, string> = {
-  byod: "BYOD",
-  kiosk: "Kiosk",
-  "on-demand": "On-Demand",
-  "single-control": "Single Control",
-};
-
-const MODE_DESCRIPTIONS: Record<string, string> = {
-  byod: "Players scan a QR code and play on their own device",
-  kiosk: "Single device with the game running full-screen",
-  "on-demand": "Each player gets their own independent game session",
-  "single-control": "Big screen display with a separate control device",
-};
-
-const ENGINE_LABELS: Record<string, string> = {
-  phaser: "Phaser.js",
-  react: "React",
-};
 
 function getModeLabel(mode: string): string {
   return MODE_LABELS[mode] ?? mode;

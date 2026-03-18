@@ -5,22 +5,13 @@ import { useFieldPersist } from "@brandtivate/schema-renderer/use-field-persist"
 import { Building2, Mail, Phone, User } from "lucide-react";
 import { useCallback } from "react";
 
+import {
+	LEAD_FIELD_LABELS,
+	LEAD_FIELD_PLACEHOLDERS,
+} from "../../../../../../lib/constants/labels";
+
 import { PersistIndicator } from "./persist-indicator";
 import type { LeadCaptureConfig, LeadCaptureField } from "./types";
-
-const LEAD_FIELD_LABELS: Record<string, string> = {
-  company: "Company",
-  email: "Email",
-  name: "Name",
-  phone: "Phone",
-};
-
-const LEAD_FIELD_PLACEHOLDERS: Record<string, string> = {
-  company: "Acme Corp",
-  email: "you@example.com",
-  name: "John Doe",
-  phone: "+1 (555) 000-0000",
-};
 
 const LEAD_FIELD_ICONS: Record<
   string,

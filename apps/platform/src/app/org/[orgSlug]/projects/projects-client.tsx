@@ -6,6 +6,9 @@ import { Input } from "@brandtivate/ui/components/input";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { GAME_LABELS, MODE_LABELS } from "../../../../lib/constants/labels";
+import { STATUS_STYLES } from "../../../../lib/constants/status";
+
 interface ProjectData {
   _id: string;
   content: Record<string, unknown>;
@@ -31,40 +34,6 @@ const STATUS_FILTERS = [
   { label: "Archived", value: "archived" },
 ] as const;
 
-const STATUS_STYLES: Record<
-  string,
-  { className: string; dot: string; label: string }
-> = {
-  active: {
-    className:
-      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
-    dot: "bg-emerald-500",
-    label: "Active",
-  },
-  archived: {
-    className:
-      "bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20",
-    dot: "bg-zinc-400",
-    label: "Archived",
-  },
-  draft: {
-    className:
-      "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
-    dot: "bg-amber-500",
-    label: "Draft",
-  },
-};
-
-const MODE_LABELS: Record<string, string> = {
-  byod: "BYOD",
-  kiosk: "Kiosk",
-  "on-demand": "On-Demand",
-  "single-control": "Single Control",
-};
-
-const GAME_LABELS: Record<string, string> = {
-  "prize-wheel": "Prize Wheel",
-};
 
 function getGameLabel(gameId: string): string {
   return GAME_LABELS[gameId] ?? gameId;

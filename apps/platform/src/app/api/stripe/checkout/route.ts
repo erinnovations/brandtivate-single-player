@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
           currency: "usd",
           product_data: {
             description: `${pack.credits} credits for Brandtivate`,
-            name: pack.name,
+            name: pack.label,
           },
           unit_amount: pack.priceInCents,
         },

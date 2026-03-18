@@ -30,6 +30,7 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { STATUS_COLORS } from "../../../../../lib/constants/status";
 import {
   getAudioPresets,
   getGameSchemas,
@@ -52,12 +53,6 @@ import type {
   SerializedPrize,
   SerializedProject,
 } from "./_editor/types";
-
-const STATUS_COLORS: Record<string, string> = {
-  active: "bg-green-500",
-  archived: "bg-gray-400",
-  draft: "bg-yellow-500",
-};
 
 interface ProjectEditorClientProps {
   creditBalance: number;
