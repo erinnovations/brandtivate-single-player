@@ -1,4 +1,8 @@
-import { Check, Loader2, X } from "lucide-react";
+import type { PersistStatus } from "@brandtivate/schema-renderer/types";
+
+import { Check } from "lucide-react";
+
+import { PersistIndicator } from "./persist-indicator";
 
 const LOCALE_OPTIONS: {
   description: string;
@@ -38,7 +42,7 @@ export function LocaleSelectionTab({
   selectedLocale,
 }: {
   onLocaleChange: (locale: string) => void;
-  saveStatus: "error" | "idle" | "saved" | "saving";
+  saveStatus: PersistStatus;
   selectedLocale: string;
 }) {
   return (
@@ -51,24 +55,7 @@ export function LocaleSelectionTab({
             queue messages.
           </p>
         </div>
-        {saveStatus === "saving" && (
-          <span className="flex items-center gap-1.5 text-muted-foreground text-sm">
-            <Loader2 className="size-3.5 animate-spin" />
-            Saving...
-          </span>
-        )}
-        {saveStatus === "saved" && (
-          <span className="flex items-center gap-1.5 text-green-600 text-sm">
-            <Check className="size-3.5" />
-            Saved
-          </span>
-        )}
-        {saveStatus === "error" && (
-          <span className="flex items-center gap-1.5 text-destructive text-sm">
-            <X className="size-3.5" />
-            Failed to save
-          </span>
-        )}
+        <PersistIndicator status={saveStatus} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

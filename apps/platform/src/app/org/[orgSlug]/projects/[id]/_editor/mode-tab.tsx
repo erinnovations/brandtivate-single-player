@@ -1,15 +1,9 @@
 import { MODE_CONFIGS } from "@brandtivate/modes/routing";
+import type { PersistStatus } from "@brandtivate/schema-renderer/types";
 import type { Mode } from "@brandtivate/shared-types/types";
-import {
-  Check,
-  Loader2,
-  Monitor,
-  QrCode,
-  Smartphone,
-  Tablet,
-  Users,
-  X,
-} from "lucide-react";
+import { Check, Monitor, QrCode, Smartphone, Tablet, Users } from "lucide-react";
+
+import { PersistIndicator } from "./persist-indicator";
 
 const MODE_ICONS: Record<string, typeof Monitor> = {
   byod: QrCode,
@@ -52,7 +46,7 @@ export function ModeSelectionTab({
   supportedModes,
 }: {
   onModeChange: (mode: string) => void;
-  saveStatus: "error" | "idle" | "saved" | "saving";
+  saveStatus: PersistStatus;
   selectedMode: string;
   supportedModes: Mode[];
 }) {
@@ -65,24 +59,7 @@ export function ModeSelectionTab({
             Choose how players will interact with your game at the event.
           </p>
         </div>
-        {saveStatus === "saving" && (
-          <span className="flex items-center gap-1.5 text-muted-foreground text-sm">
-            <Loader2 className="size-3.5 animate-spin" />
-            Saving...
-          </span>
-        )}
-        {saveStatus === "saved" && (
-          <span className="flex items-center gap-1.5 text-green-600 text-sm">
-            <Check className="size-3.5" />
-            Saved
-          </span>
-        )}
-        {saveStatus === "error" && (
-          <span className="flex items-center gap-1.5 text-destructive text-sm">
-            <X className="size-3.5" />
-            Failed to save
-          </span>
-        )}
+        <PersistIndicator status={saveStatus} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
