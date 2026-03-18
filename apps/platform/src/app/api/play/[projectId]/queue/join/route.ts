@@ -1,10 +1,15 @@
 import { Project } from "@brandtivate/db/schemas/project";
-import { getPlayerPosition, joinQueue } from "@brandtivate/modes/queue";
+import {
+  POSITION_CURRENT_PLAYER,
+  getPlayerPosition,
+  joinQueue,
+} from "@brandtivate/modes/queue";
 import {
   createModeSession,
   getProjectSessions,
   updateModeSession,
 } from "@brandtivate/modes/session";
+import { MODE_CONFIGS } from "@brandtivate/modes/routing";
 import type { Mode } from "@brandtivate/shared-types/types";
 import type { Model } from "mongoose";
 import type { NextRequest } from "next/server";
@@ -36,7 +41,7 @@ export async function POST(
   }
 
   const mode = project.mode as Mode;
-  if (mode !== "byod") {
+  if (!MODE_CONFIGS[mode].usesQueue) {
     return Response.json(
       { error: "Queue is only available in BYOD mode" },
       { status: 400 }
@@ -82,7 +87,7 @@ export async function POST(
   updateModeSession(modeSession.sessionId, { queue: updatedQueue });
 
   const position = getPlayerPosition(updatedQueue, playerId);
-  const isCurrentPlayer = position === -2;
+  const isCurrentPlayer = position === POSITION_CURRENT_PLAYER;
 
   let message: string;
   if (isCurrentPlayer) {

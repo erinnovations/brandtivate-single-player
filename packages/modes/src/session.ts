@@ -1,5 +1,6 @@
 import type { Mode } from "@brandtivate/shared-types/types";
 import { createQueueState } from "./queue";
+import { MODE_CONFIGS } from "./routing";
 import type { ModeSession } from "./types";
 
 /**
@@ -21,7 +22,7 @@ export function createModeSession(
     createdAt: Date.now(),
     mode,
     projectId,
-    queue: mode === "byod" ? createQueueState(sessionId) : null,
+    queue: MODE_CONFIGS[mode].usesQueue ? createQueueState(sessionId) : null,
     sessionId,
   };
   sessions.set(sessionId, session);
@@ -66,8 +67,9 @@ export function incrementClientCount(sessionId: string): number {
   if (!session) {
     return 0;
   }
-  session.clientCount += 1;
-  return session.clientCount;
+  const updated = { ...session, clientCount: session.clientCount + 1 };
+  sessions.set(sessionId, updated);
+  return updated.clientCount;
 }
 
 /**
@@ -78,8 +80,12 @@ export function decrementClientCount(sessionId: string): number {
   if (!session) {
     return 0;
   }
-  session.clientCount = Math.max(0, session.clientCount - 1);
-  return session.clientCount;
+  const updated = {
+    ...session,
+    clientCount: Math.max(0, session.clientCount - 1),
+  };
+  sessions.set(sessionId, updated);
+  return updated.clientCount;
 }
 
 /**

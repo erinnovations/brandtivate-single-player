@@ -1,5 +1,10 @@
 import type { QueueEntry, QueueState } from "./types";
 
+/** Player is currently playing (not in the waiting queue). */
+export const POSITION_CURRENT_PLAYER = -2;
+/** Player is not in the queue at all. */
+export const POSITION_NOT_IN_QUEUE = -1;
+
 /**
  * Create an empty queue state for a session.
  */
@@ -100,7 +105,7 @@ export function isCurrentTurnTimedOut(
  */
 export function getPlayerPosition(queue: QueueState, playerId: string): number {
   if (queue.currentPlayerId === playerId) {
-    return -2;
+    return POSITION_CURRENT_PLAYER;
   }
   return queue.entries.findIndex((e) => e.playerId === playerId);
 }

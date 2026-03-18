@@ -1,4 +1,7 @@
-import { getPlayerPosition } from "@brandtivate/modes/queue";
+import {
+  POSITION_CURRENT_PLAYER,
+  getPlayerPosition,
+} from "@brandtivate/modes/queue";
 import { getProjectSessions } from "@brandtivate/modes/session";
 import type { NextRequest } from "next/server";
 
@@ -30,7 +33,7 @@ export function GET(
     }
 
     const position = getPlayerPosition(modeSession.queue, playerId);
-    const isCurrentPlayer = position === -2;
+    const isCurrentPlayer = position === POSITION_CURRENT_PLAYER;
 
     // Check if the player was already removed (completed or timed out)
     const inQueue = isCurrentPlayer || position >= 0;
