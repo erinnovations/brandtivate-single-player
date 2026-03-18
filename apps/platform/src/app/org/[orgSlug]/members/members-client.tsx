@@ -1,6 +1,7 @@
 "use client";
 
 import type { AuthRole } from "@brandtivate/auth/adapter";
+import { AUTH_ROLES } from "@brandtivate/auth/adapter";
 import { Button } from "@brandtivate/ui/components/button";
 import {
   Dialog,
@@ -26,7 +27,6 @@ import { useState } from "react";
 interface Member {
   email: string;
   firstName: string | null;
-  imageUrl: string | null;
   lastName: string | null;
   role: AuthRole;
   userId: string;
@@ -179,9 +179,11 @@ export function MembersClient({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="creator">Creator</SelectItem>
-                    <SelectItem value="operator">Operator</SelectItem>
+                    {AUTH_ROLES.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {ROLE_LABELS[role]}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <p className="text-muted-foreground text-xs">
@@ -241,9 +243,11 @@ export function MembersClient({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="creator">Creator</SelectItem>
-                    <SelectItem value="operator">Operator</SelectItem>
+                    {AUTH_ROLES.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {ROLE_LABELS[role]}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               ) : (

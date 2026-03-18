@@ -1,5 +1,6 @@
 "use client";
 
+import type { Branding } from "@brandtivate/shared-types/types";
 import { Button } from "@brandtivate/ui/components/button";
 import {
   Card,
@@ -11,22 +12,55 @@ import {
 import { Input } from "@brandtivate/ui/components/input";
 import { Label } from "@brandtivate/ui/components/label";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-interface BrandingData {
-  backgroundColor: string;
-  backgroundImage: string;
-  logo: string;
-  primaryColor: string;
-  secondaryColor: string;
-}
+type SaveSection = "branding" | "general";
 
 interface OrgSettingsFormProps {
-  branding: BrandingData;
+  branding: Branding;
   isAdmin: boolean;
   orgId: string;
   orgName: string;
   orgSlug: string;
+}
+
+function ColorInput({
+  defaultColor,
+  disabled,
+  id,
+  label,
+  onChange,
+  value,
+}: {
+  defaultColor: string;
+  disabled: boolean;
+  id: string;
+  label: string;
+  onChange: (value: string) => void;
+  value: string | undefined;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="flex gap-2">
+        <input
+          className="h-9 w-12 cursor-pointer rounded border border-input"
+          disabled={disabled}
+          id={id}
+          onChange={(e) => onChange(e.target.value)}
+          type="color"
+          value={value || defaultColor}
+        />
+        <Input
+          className="flex-1"
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={defaultColor}
+          value={value ?? ""}
+        />
+      </div>
+    </div>
+  );
 }
 
 export function OrgSettingsForm({
@@ -40,23 +74,34 @@ export function OrgSettingsForm({
   const [name, setName] = useState(orgName);
   const [slug, setSlug] = useState(orgSlug);
   const [branding, setBranding] = useState(initialBranding);
-  const [saving, setSaving] = useState(false);
-  const [savedSection, setSavedSection] = useState<string | null>(null);
+  const [savingSection, setSavingSection] = useState<SaveSection | null>(null);
+  const [savedSection, setSavedSection] = useState<SaveSection | null>(null);
   const [error, setError] = useState("");
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  async function saveGeneral(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    };
+  }, []);
+
+  async function saveSection(
+    section: SaveSection,
+    url: string,
+    body: unknown,
+    onSuccess?: () => void
+  ) {
     if (!isAdmin) {
       return;
     }
-    setSaving(true);
+    setSavingSection(section);
     setError("");
 
     try {
-      const res = await fetch(`/api/orgs/${orgId}`, {
+      const res = await fetch(url, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, slug }),
+        body: JSON.stringify(body),
       });
 
       if (!res.ok) {
@@ -65,50 +110,18 @@ export function OrgSettingsForm({
         return;
       }
 
-      setSavedSection("general");
-      setTimeout(() => setSavedSection(null), 2000);
-
-      if (slug !== orgSlug) {
-        router.push(`/org/${slug}/settings`);
-      }
+      setSavedSection(section);
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setSavedSection(null), 2000);
+      onSuccess?.();
     } catch {
       setError("Something went wrong.");
     } finally {
-      setSaving(false);
+      setSavingSection(null);
     }
   }
 
-  async function saveBranding(e: React.FormEvent) {
-    e.preventDefault();
-    if (!isAdmin) {
-      return;
-    }
-    setSaving(true);
-    setError("");
-
-    try {
-      const res = await fetch(`/api/orgs/${orgId}/branding`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(branding),
-      });
-
-      if (!res.ok) {
-        const data = (await res.json()) as { error: string };
-        setError(data.error || "Failed to save branding");
-        return;
-      }
-
-      setSavedSection("branding");
-      setTimeout(() => setSavedSection(null), 2000);
-    } catch {
-      setError("Something went wrong.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function updateBranding(field: keyof BrandingData, value: string) {
+  function updateBranding(field: keyof Branding, value: string) {
     setBranding((prev) => ({ ...prev, [field]: value }));
   }
 
@@ -122,7 +135,17 @@ export function OrgSettingsForm({
           <CardDescription>Organization name and URL slug.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-4" onSubmit={saveGeneral}>
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveSection("general", `/api/orgs/${orgId}`, { name, slug }, () => {
+                if (slug !== orgSlug) {
+                  router.push(`/org/${slug}/settings`);
+                }
+              });
+            }}
+          >
             <div className="flex flex-col gap-2">
               <Label htmlFor="settings-name">Name</Label>
               <Input
@@ -144,8 +167,8 @@ export function OrgSettingsForm({
             </div>
             {isAdmin && (
               <div className="flex items-center gap-2">
-                <Button disabled={saving} type="submit">
-                  {saving ? "Saving..." : "Save"}
+                <Button disabled={savingSection === "general"} type="submit">
+                  {savingSection === "general" ? "Saving..." : "Save"}
                 </Button>
                 {savedSection === "general" && (
                   <span className="text-green-600 text-sm">Saved</span>
@@ -165,7 +188,17 @@ export function OrgSettingsForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-4" onSubmit={saveBranding}>
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveSection(
+                "branding",
+                `/api/orgs/${orgId}/branding`,
+                branding
+              );
+            }}
+          >
             <div className="flex flex-col gap-2">
               <Label htmlFor="branding-logo">Logo URL</Label>
               <Input
@@ -173,83 +206,35 @@ export function OrgSettingsForm({
                 id="branding-logo"
                 onChange={(e) => updateBranding("logo", e.target.value)}
                 placeholder="https://..."
-                value={branding.logo}
+                value={branding.logo ?? ""}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="branding-primary">Primary Color</Label>
-                <div className="flex gap-2">
-                  <input
-                    className="h-9 w-12 cursor-pointer rounded border border-input"
-                    disabled={!isAdmin}
-                    id="branding-primary"
-                    onChange={(e) =>
-                      updateBranding("primaryColor", e.target.value)
-                    }
-                    type="color"
-                    value={branding.primaryColor || "#000000"}
-                  />
-                  <Input
-                    className="flex-1"
-                    disabled={!isAdmin}
-                    onChange={(e) =>
-                      updateBranding("primaryColor", e.target.value)
-                    }
-                    placeholder="#000000"
-                    value={branding.primaryColor}
-                  />
-                </div>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="branding-secondary">Secondary Color</Label>
-                <div className="flex gap-2">
-                  <input
-                    className="h-9 w-12 cursor-pointer rounded border border-input"
-                    disabled={!isAdmin}
-                    id="branding-secondary"
-                    onChange={(e) =>
-                      updateBranding("secondaryColor", e.target.value)
-                    }
-                    type="color"
-                    value={branding.secondaryColor || "#000000"}
-                  />
-                  <Input
-                    className="flex-1"
-                    disabled={!isAdmin}
-                    onChange={(e) =>
-                      updateBranding("secondaryColor", e.target.value)
-                    }
-                    placeholder="#000000"
-                    value={branding.secondaryColor}
-                  />
-                </div>
-              </div>
+              <ColorInput
+                defaultColor="#000000"
+                disabled={!isAdmin}
+                id="branding-primary"
+                label="Primary Color"
+                onChange={(v) => updateBranding("primaryColor", v)}
+                value={branding.primaryColor}
+              />
+              <ColorInput
+                defaultColor="#000000"
+                disabled={!isAdmin}
+                id="branding-secondary"
+                label="Secondary Color"
+                onChange={(v) => updateBranding("secondaryColor", v)}
+                value={branding.secondaryColor}
+              />
             </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="branding-bg-color">Background Color</Label>
-              <div className="flex gap-2">
-                <input
-                  className="h-9 w-12 cursor-pointer rounded border border-input"
-                  disabled={!isAdmin}
-                  id="branding-bg-color"
-                  onChange={(e) =>
-                    updateBranding("backgroundColor", e.target.value)
-                  }
-                  type="color"
-                  value={branding.backgroundColor || "#ffffff"}
-                />
-                <Input
-                  className="flex-1"
-                  disabled={!isAdmin}
-                  onChange={(e) =>
-                    updateBranding("backgroundColor", e.target.value)
-                  }
-                  placeholder="#ffffff"
-                  value={branding.backgroundColor}
-                />
-              </div>
-            </div>
+            <ColorInput
+              defaultColor="#ffffff"
+              disabled={!isAdmin}
+              id="branding-bg-color"
+              label="Background Color"
+              onChange={(v) => updateBranding("backgroundColor", v)}
+              value={branding.backgroundColor}
+            />
             <div className="flex flex-col gap-2">
               <Label htmlFor="branding-bg-image">Background Image URL</Label>
               <Input
@@ -259,13 +244,18 @@ export function OrgSettingsForm({
                   updateBranding("backgroundImage", e.target.value)
                 }
                 placeholder="https://..."
-                value={branding.backgroundImage}
+                value={branding.backgroundImage ?? ""}
               />
             </div>
             {isAdmin && (
               <div className="flex items-center gap-2">
-                <Button disabled={saving} type="submit">
-                  {saving ? "Saving..." : "Save Branding"}
+                <Button
+                  disabled={savingSection === "branding"}
+                  type="submit"
+                >
+                  {savingSection === "branding"
+                    ? "Saving..."
+                    : "Save Branding"}
                 </Button>
                 {savedSection === "branding" && (
                   <span className="text-green-600 text-sm">Saved</span>

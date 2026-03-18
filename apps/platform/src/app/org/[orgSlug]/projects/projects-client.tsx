@@ -11,18 +11,15 @@ import { STATUS_STYLES } from "../../../../lib/constants/status";
 
 interface ProjectData {
   _id: string;
-  content: Record<string, unknown>;
   createdAt: string;
   gameId: string;
   mode: string;
   name: string;
   status: string;
-  theme: Record<string, unknown>;
   updatedAt: string;
 }
 
 interface ProjectsClientProps {
-  orgId: string;
   orgSlug: string;
   projects: ProjectData[];
 }
@@ -33,15 +30,6 @@ const STATUS_FILTERS = [
   { label: "Active", value: "active" },
   { label: "Archived", value: "archived" },
 ] as const;
-
-
-function getGameLabel(gameId: string): string {
-  return GAME_LABELS[gameId] ?? gameId;
-}
-
-function getModeLabel(mode: string): string {
-  return MODE_LABELS[mode] ?? mode;
-}
 
 function getRelativeTime(dateStr: string): string {
   if (!dateStr) {
@@ -56,24 +44,22 @@ function getRelativeTime(dateStr: string): string {
     return "just now";
   }
   if (diffMin < 60) {
-    return `${String(diffMin)}m ago`;
+    return `${diffMin}m ago`;
   }
   const diffHr = Math.floor(diffMin / 60);
   if (diffHr < 24) {
-    return `${String(diffHr)}h ago`;
+    return `${diffHr}h ago`;
   }
   const diffDay = Math.floor(diffHr / 24);
   if (diffDay < 30) {
-    return `${String(diffDay)}d ago`;
+    return `${diffDay}d ago`;
   }
   return date.toLocaleDateString();
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const style = STATUS_STYLES[status] ?? STATUS_STYLES.draft;
-  if (!style) {
-    return null;
-  }
+  // biome-ignore lint/style/noNonNullAssertion: draft always exists in STATUS_STYLES
+  const style = (STATUS_STYLES[status] ?? STATUS_STYLES.draft)!;
   return (
     <Badge
       className={`gap-1.5 border px-2 py-0.5 font-medium text-[11px] ${style.className}`}
@@ -85,19 +71,22 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+const GAME_GRADIENTS: Record<string, { from: string; to: string; via: string }> = {
+  "prize-wheel": {
+    from: "from-violet-500/20",
+    to: "to-fuchsia-500/20",
+    via: "via-indigo-500/20",
+  },
+};
+
+const DEFAULT_GRADIENT = {
+  from: "from-sky-500/20",
+  to: "to-cyan-500/20",
+  via: "via-blue-500/20",
+};
+
 function GamePreviewPlaceholder({ gameId }: { gameId: string }) {
-  const colors: Record<string, { from: string; to: string; via: string }> = {
-    "prize-wheel": {
-      from: "from-violet-500/20",
-      to: "to-fuchsia-500/20",
-      via: "via-indigo-500/20",
-    },
-  };
-  const palette = colors[gameId] ?? {
-    from: "from-sky-500/20",
-    to: "to-cyan-500/20",
-    via: "via-blue-500/20",
-  };
+  const palette = GAME_GRADIENTS[gameId] ?? DEFAULT_GRADIENT;
 
   return (
     <div
@@ -167,18 +156,16 @@ function ProjectCard({
 
       {/* Card body */}
       <div className="flex flex-1 flex-col gap-2 px-4 py-3.5">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="line-clamp-1 font-semibold text-foreground text-sm leading-tight transition-colors group-hover:text-primary">
-            {project.name}
-          </h3>
-        </div>
+        <h3 className="line-clamp-1 font-semibold text-foreground text-sm leading-tight transition-colors group-hover:text-primary">
+          {project.name}
+        </h3>
 
         <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1 rounded bg-muted/60 px-1.5 py-0.5 font-medium">
-            {getGameLabel(project.gameId)}
+            {GAME_LABELS[project.gameId] ?? project.gameId}
           </span>
           <span className="text-border">|</span>
-          <span>{getModeLabel(project.mode)}</span>
+          <span>{MODE_LABELS[project.mode] ?? project.mode}</span>
         </div>
 
         <div className="mt-auto pt-1 text-[11px] text-muted-foreground/70">
@@ -290,7 +277,7 @@ export function ProjectsClient({ orgSlug, projects }: ProjectsClientProps) {
           <p className="mt-1 text-muted-foreground text-sm">
             {projects.length === 0
               ? "Get started by creating your first project."
-              : `${String(projects.length)} project${projects.length === 1 ? "" : "s"}`}
+              : `${projects.length} project${projects.length === 1 ? "" : "s"}`}
           </p>
         </div>
         {hasAnyProjects && (

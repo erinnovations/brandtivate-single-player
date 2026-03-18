@@ -53,19 +53,16 @@ export default async function ProjectsPage({
   // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped docs
   const serialized = projects.map((p: any) => ({
     _id: String(p._id),
-    content: p.content ?? {},
     createdAt: p.createdAt?.toISOString?.() ?? "",
     gameId: p.gameId ?? "",
     mode: p.mode ?? "kiosk",
     name: p.name ?? "",
     status: p.status ?? "draft",
-    theme: p.theme ?? {},
     updatedAt: p.updatedAt?.toISOString?.() ?? "",
   }));
 
   return (
     <ProjectsClient
-      orgId={clerkOrg.id}
       orgSlug={orgSlug}
       projects={serialized}
     />

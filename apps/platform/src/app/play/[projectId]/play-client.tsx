@@ -49,13 +49,14 @@ function useGameModule(gameId: string) {
 
   useEffect(() => {
     if (gameId === "prize-wheel") {
-      import("@brandtivate/prize-wheel/game").then((mod) => {
+      Promise.all([
+        import("@brandtivate/prize-wheel/game"),
+        import("@brandtivate/prize-wheel/translations"),
+      ]).then(([gameMod, transMod]) => {
         setGameComponent(
-          () => mod.PrizeWheelGame as unknown as ComponentType<GameProps>
+          () => gameMod.PrizeWheelGame as unknown as ComponentType<GameProps>
         );
-      });
-      import("@brandtivate/prize-wheel/translations").then((mod) => {
-        setGameTranslations(mod.prizeWheelTranslations);
+        setGameTranslations(transMod.prizeWheelTranslations);
       });
     }
   }, [gameId]);
@@ -67,13 +68,14 @@ export function PlayClient({ project }: { project: ProjectData }) {
   const [phase, setPhase] = useState<PlayPhase>(
     project.leadCapture.enabled ? "lead-capture" : "loading"
   );
-  const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessionState, setSessionState] = useState<Record<string, unknown>>({});
   const [errorMessage, setErrorMessage] = useState("");
   const [leadData, setLeadData] = useState<Record<string, string>>({});
-  const transportRef = useRef(
-    sseTransportFactory.create(window.location.origin)
-  );
+  const leadDataRef = useRef(leadData);
+  leadDataRef.current = leadData;
+  const transportRef = useRef<ReturnType<
+    typeof sseTransportFactory.create
+  > | null>(null);
   const sessionCreatedRef = useRef(false);
 
   const { GameComponent, gameTranslations } = useGameModule(project.gameId);
@@ -83,6 +85,15 @@ export function PlayClient({ project }: { project: ProjectData }) {
       createTranslator((project.locale || "en") as Locale, gameTranslations),
     [project.locale, gameTranslations]
   );
+
+  function getTransport() {
+    if (!transportRef.current) {
+      transportRef.current = sseTransportFactory.create(
+        window.location.origin
+      );
+    }
+    return transportRef.current;
+  }
 
   const createSession = useCallback(async () => {
     if (sessionCreatedRef.current && project.mode === "kiosk") {
@@ -103,11 +114,10 @@ export function PlayClient({ project }: { project: ProjectData }) {
 
       const data = await res.json();
       const sid = data.sessionId as string;
-      setSessionId(sid);
       setSessionState(data.state as Record<string, unknown>);
       sessionCreatedRef.current = true;
 
-      const transport = transportRef.current;
+      const transport = getTransport();
       transport.connect(sid);
       transport.subscribe((state: StatePayload) => {
         setSessionState(state as Record<string, unknown>);
@@ -127,22 +137,21 @@ export function PlayClient({ project }: { project: ProjectData }) {
   }, [phase, createSession]);
 
   useEffect(() => {
-    const transport = transportRef.current;
     return () => {
-      transport.disconnect();
+      transportRef.current?.disconnect();
     };
   }, []);
 
   // Auto-reset after spin completes (kiosk + on-demand)
   useEffect(() => {
-    if (!sessionId || sessionState.spinning || !sessionState.result) {
+    if (phase !== "playing" || sessionState.spinning || !sessionState.result) {
       return;
     }
 
     const celebrationMs =
       ((project.settings.celebrationDuration as number) || 2) * 1000;
     const timer = setTimeout(() => {
-      transportRef.current.sendAction({ type: "reset" }).catch(() => undefined);
+      getTransport().sendAction({ type: "reset" }).catch(() => undefined);
       // Show lead form again if enabled, otherwise stay on game
       if (project.leadCapture.enabled) {
         setLeadData({});
@@ -151,22 +160,23 @@ export function PlayClient({ project }: { project: ProjectData }) {
     }, celebrationMs);
 
     return () => clearTimeout(timer);
-  }, [sessionId, sessionState.spinning, sessionState.result, project.settings.celebrationDuration, project.leadCapture.enabled]);
+  }, [phase, sessionState.spinning, sessionState.result, project.settings.celebrationDuration, project.leadCapture.enabled]);
 
-  const handleAction = useCallback(
-    (action: GameAction) => {
-      transportRef.current
-        .sendAction({
-          ...action,
-          payload: {
-            ...action.payload,
-            leadData: Object.keys(leadData).length > 0 ? leadData : undefined,
-          },
-        })
-        .catch(() => undefined);
-    },
-    [leadData]
-  );
+  const handleAction = useCallback((action: GameAction) => {
+    const currentLeadData = leadDataRef.current;
+    getTransport()
+      .sendAction({
+        ...action,
+        payload: {
+          ...action.payload,
+          leadData:
+            Object.keys(currentLeadData).length > 0
+              ? currentLeadData
+              : undefined,
+        },
+      })
+      .catch(() => undefined);
+  }, []);
 
   const handleLeadSubmit = useCallback(
     (e: React.FormEvent<HTMLFormElement>) => {
