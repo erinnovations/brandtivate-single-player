@@ -1,4 +1,5 @@
 import type { FieldOverride } from "@brandtivate/schema-renderer/types";
+import type { Preset } from "../../../../../../lib/game-schemas";
 
 export const THEME_FIELD_OVERRIDES: Record<string, FieldOverride> = {
   backgroundColor: { type: "color" },
@@ -7,11 +8,6 @@ export const THEME_FIELD_OVERRIDES: Record<string, FieldOverride> = {
   wheelSize: { max: 1200, min: 200, step: 10, type: "slider" },
 };
 
-interface ThemePreset {
-  name: string;
-  values: Record<string, unknown>;
-}
-
 export function ThemePresetSelector({
   currentTheme,
   onSelect,
@@ -19,7 +15,7 @@ export function ThemePresetSelector({
 }: {
   currentTheme: Record<string, unknown>;
   onSelect: (values: Record<string, unknown>) => void;
-  presets: ThemePreset[];
+  presets: Preset[];
 }) {
   return (
     <div className="mb-6">

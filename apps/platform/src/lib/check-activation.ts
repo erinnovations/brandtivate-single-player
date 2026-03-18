@@ -9,11 +9,12 @@ export async function checkActivationStatus(
 ): Promise<boolean> {
   // biome-ignore lint/suspicious/noExplicitAny: Mongoose model union type
   const ActivationModel = Activation as Model<any>;
-  // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped doc
-  const activation: any = await ActivationModel.findOne({
+  const activation = await ActivationModel.findOne({
     projectId,
     status: "active",
-  }).lean();
+  })
+    .select("expiresAt")
+    .lean<{ expiresAt: Date } | null>();
 
-  return !activation || new Date(activation.expiresAt) < new Date();
+  return !activation || activation.expiresAt.getTime() < Date.now();
 }

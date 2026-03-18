@@ -1,5 +1,6 @@
 import type { FieldOverride } from "@brandtivate/schema-renderer/types";
 import { Pause, Play, Volume2 } from "lucide-react";
+import type { Preset } from "../../../../../../lib/game-schemas";
 import { useCallback, useRef, useState } from "react";
 
 export const AUDIO_FIELD_OVERRIDES: Record<string, FieldOverride> = {
@@ -33,11 +34,6 @@ export const AUDIO_FIELD_OVERRIDES: Record<string, FieldOverride> = {
   },
 };
 
-interface AudioPreset {
-  name: string;
-  values: Record<string, unknown>;
-}
-
 export function AudioPresetSelector({
   currentAudio,
   onSelect,
@@ -45,7 +41,7 @@ export function AudioPresetSelector({
 }: {
   currentAudio: Record<string, unknown>;
   onSelect: (values: Record<string, unknown>) => void;
-  presets: AudioPreset[];
+  presets: Preset[];
 }) {
   return (
     <div className="mb-6">
