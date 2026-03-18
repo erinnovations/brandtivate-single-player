@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  cacheComponents: true,
   transpilePackages: [
     "@brandtivate/ui",
     "@brandtivate/auth",

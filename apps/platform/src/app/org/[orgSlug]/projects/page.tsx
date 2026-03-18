@@ -1,9 +1,9 @@
 import { clerkAdapter } from "@brandtivate/auth/clerk";
 import { Organization } from "@brandtivate/db/schemas/organization";
-import { Project } from "@brandtivate/db/schemas/project";
 import type { Model } from "mongoose";
 import { redirect } from "next/navigation";
 
+import { getCachedProjectsForOrg } from "../../../../lib/cached-queries";
 import { ensureDb } from "../../../../lib/db";
 import { ProjectsClient } from "./projects-client";
 
@@ -43,28 +43,7 @@ export default async function ProjectsPage({
     dbOrg = await Org.findOne({ clerkOrgId: clerkOrg.id }).lean();
   }
 
-  // biome-ignore lint/suspicious/noExplicitAny: Mongoose model union type
-  const ProjectModel = Project as Model<any>;
-  const projects = await ProjectModel.find({ orgId: dbOrg._id })
-    .sort({ updatedAt: -1 })
-    .lean();
+  const serialized = await getCachedProjectsForOrg(String(dbOrg._id));
 
-  // Serialize for client component (ObjectId → string, Date → string)
-  // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped docs
-  const serialized = projects.map((p: any) => ({
-    _id: String(p._id),
-    createdAt: p.createdAt?.toISOString?.() ?? "",
-    gameId: p.gameId ?? "",
-    mode: p.mode ?? "kiosk",
-    name: p.name ?? "",
-    status: p.status ?? "draft",
-    updatedAt: p.updatedAt?.toISOString?.() ?? "",
-  }));
-
-  return (
-    <ProjectsClient
-      orgSlug={orgSlug}
-      projects={serialized}
-    />
-  );
+  return <ProjectsClient orgSlug={orgSlug} projects={serialized} />;
 }

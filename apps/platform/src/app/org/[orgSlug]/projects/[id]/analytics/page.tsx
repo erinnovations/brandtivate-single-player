@@ -1,10 +1,12 @@
 import { clerkAdapter } from "@brandtivate/auth/clerk";
-import { Organization } from "@brandtivate/db/schemas/organization";
 import { Project } from "@brandtivate/db/schemas/project";
 import type { Model } from "mongoose";
 import { redirect } from "next/navigation";
 
-import { fetchProjectAnalytics } from "../../../../../../lib/analytics";
+import {
+  getCachedOrgByClerkId,
+  getCachedProjectAnalytics,
+} from "../../../../../../lib/cached-queries";
 import { ensureDb } from "../../../../../../lib/db";
 import { ProjectAnalyticsClient } from "./analytics-client";
 
@@ -27,18 +29,13 @@ export default async function ProjectAnalyticsPage({
     redirect("/");
   }
 
-  await ensureDb();
-  // biome-ignore lint/suspicious/noExplicitAny: Mongoose model union type
-  const Org = Organization as Model<any>;
-  // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped doc
-  const dbOrg: any = await Org.findOne({
-    clerkOrgId: clerkOrg.id,
-  }).lean();
+  const dbOrg = await getCachedOrgByClerkId(clerkOrg.id);
 
   if (!dbOrg) {
     redirect("/");
   }
 
+  await ensureDb();
   // biome-ignore lint/suspicious/noExplicitAny: Mongoose model union type
   const ProjectModel = Project as Model<any>;
   // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped doc
@@ -54,7 +51,7 @@ export default async function ProjectAnalyticsPage({
   }
 
   const projectId = String(project._id);
-  const initialData = await fetchProjectAnalytics(projectId);
+  const initialData = await getCachedProjectAnalytics(projectId);
 
   return (
     <ProjectAnalyticsClient

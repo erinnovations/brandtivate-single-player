@@ -1,6 +1,7 @@
 import { clerkAdapter } from "@brandtivate/auth/clerk";
 import { Project } from "@brandtivate/db/schemas/project";
 import type { Model } from "mongoose";
+import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { ensureDb } from "../../../../lib/db";
@@ -78,6 +79,9 @@ export async function PATCH(
       { $set: { [updatePath]: value } }
     );
   }
+
+  revalidateTag(`project-${projectId}`, "default");
+  revalidateTag("projects", "default");
 
   return NextResponse.json({ ok: true });
 }

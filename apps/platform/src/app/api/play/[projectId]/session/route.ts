@@ -2,6 +2,7 @@ import { Activation } from "@brandtivate/db/schemas/activation";
 import { Project } from "@brandtivate/db/schemas/project";
 import type { Mode } from "@brandtivate/shared-types/types";
 import type { Model } from "mongoose";
+import { revalidateTag } from "next/cache";
 import type { NextRequest } from "next/server";
 
 import { ensureDb } from "../../../../../lib/db";
@@ -81,6 +82,9 @@ export async function POST(
     game,
     activationId ?? undefined
   );
+
+  revalidateTag(`analytics-project-${projectId}`, "default");
+  revalidateTag("analytics", "default");
 
   return Response.json({ isDraft, ...result }, { status: 201 });
 }

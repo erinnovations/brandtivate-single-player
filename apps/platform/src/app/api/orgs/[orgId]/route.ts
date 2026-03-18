@@ -1,6 +1,7 @@
 import { clerkAdapter } from "@brandtivate/auth/clerk";
 import { Organization } from "@brandtivate/db/schemas/organization";
 import type { Model } from "mongoose";
+import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { ensureDb } from "../../../../lib/db";
@@ -74,6 +75,8 @@ export async function PATCH(
     { $set: update },
     { new: true }
   ).lean();
+
+  revalidateTag(`org-${orgId}`, "default");
 
   return NextResponse.json(org);
 }

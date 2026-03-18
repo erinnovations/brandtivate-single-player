@@ -2,6 +2,7 @@ import { clerkAdapter } from "@brandtivate/auth/clerk";
 import { Organization } from "@brandtivate/db/schemas/organization";
 import { Project } from "@brandtivate/db/schemas/project";
 import type { Model } from "mongoose";
+import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { ensureDb } from "../../../../../lib/db";
@@ -114,6 +115,8 @@ export async function POST(
     status: "draft",
     theme: body.theme ?? {},
   });
+
+  revalidateTag(`projects-${String(dbOrg._id)}`, "default");
 
   return NextResponse.json(
     { _id: String(project._id), gameId, name, status: "draft" },

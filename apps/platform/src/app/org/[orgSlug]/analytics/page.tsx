@@ -1,9 +1,10 @@
 import { clerkAdapter } from "@brandtivate/auth/clerk";
-import { Organization } from "@brandtivate/db/schemas/organization";
-import type { Model } from "mongoose";
 import { redirect } from "next/navigation";
-import { fetchOrgAnalytics } from "../../../../lib/analytics";
-import { ensureDb } from "../../../../lib/db";
+
+import {
+  getCachedOrgAnalytics,
+  getCachedOrgByClerkId,
+} from "../../../../lib/cached-queries";
 import { OrgAnalyticsClient } from "./analytics-client";
 
 export default async function OrgAnalyticsPage({
@@ -25,17 +26,13 @@ export default async function OrgAnalyticsPage({
     redirect("/");
   }
 
-  await ensureDb();
-  // biome-ignore lint/suspicious/noExplicitAny: Mongoose model union type
-  const Org = Organization as Model<any>;
-  // biome-ignore lint/suspicious/noExplicitAny: lean() returns untyped doc
-  const org: any = await Org.findOne({ clerkOrgId: clerkOrg.id }).lean();
+  const org = await getCachedOrgByClerkId(clerkOrg.id);
 
   if (!org) {
     redirect("/");
   }
 
-  const initialData = await fetchOrgAnalytics(String(org._id));
+  const initialData = await getCachedOrgAnalytics(org._id);
 
   return (
     <OrgAnalyticsClient

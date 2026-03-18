@@ -1,20 +1,8 @@
 import { NextResponse } from "next/server";
 
-import { gameRegistry } from "../../../lib/game-registry";
+import { getCachedGameList } from "../../../lib/cached-queries";
 
-export function GET() {
-  const games = gameRegistry.listGames();
-
-  const serialized = games.map((game) => ({
-    description: game.description,
-    engine: game.engine,
-    gallery: game.gallery,
-    id: game.id,
-    name: game.name,
-    supportedModes: game.supportedModes,
-    thumbnail: game.thumbnail,
-    version: game.version,
-  }));
-
+export async function GET() {
+  const serialized = await getCachedGameList();
   return NextResponse.json(serialized);
 }

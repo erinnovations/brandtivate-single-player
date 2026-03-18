@@ -3,6 +3,7 @@ import { checkBalance, deductCredits } from "@brandtivate/credits/credits";
 import { Activation } from "@brandtivate/db/schemas/activation";
 import { Project } from "@brandtivate/db/schemas/project";
 import type { Model } from "mongoose";
+import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { ensureDb } from "../../../lib/db";
@@ -94,6 +95,10 @@ export async function POST(request: NextRequest) {
     { _id: projectId },
     { $set: { status: "active" } }
   );
+
+  revalidateTag(`project-${projectId}`, "default");
+  revalidateTag("projects", "default");
+  revalidateTag(`analytics-project-${projectId}`, "default");
 
   return NextResponse.json({
     activation: {

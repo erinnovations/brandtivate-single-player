@@ -1,7 +1,7 @@
 import { clerkAdapter } from "@brandtivate/auth/clerk";
 import { redirect } from "next/navigation";
 
-import { gameRegistry } from "../../../../../lib/game-registry";
+import { getCachedGameList } from "../../../../../lib/cached-queries";
 import { GamePickerClient } from "./game-picker-client";
 
 export default async function NewProjectPage({
@@ -23,18 +23,7 @@ export default async function NewProjectPage({
     redirect("/");
   }
 
-  const games = gameRegistry.listGames();
-
-  const serializedGames = games.map((game) => ({
-    description: game.description,
-    engine: game.engine,
-    gallery: game.gallery,
-    id: game.id,
-    name: game.name,
-    supportedModes: game.supportedModes,
-    thumbnail: game.thumbnail,
-    version: game.version,
-  }));
+  const serializedGames = await getCachedGameList();
 
   return (
     <GamePickerClient

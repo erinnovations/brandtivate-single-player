@@ -3,6 +3,7 @@ import { checkBalance, deductCredits } from "@brandtivate/credits/credits";
 import { Activation } from "@brandtivate/db/schemas/activation";
 import { Project } from "@brandtivate/db/schemas/project";
 import type { Model } from "mongoose";
+import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { ensureDb } from "../../../../lib/db";
@@ -47,6 +48,11 @@ export async function PATCH(
       { _id: activation.projectId },
       { $set: { status: "draft" } }
     );
+
+    const cancelledProjectId = String(activation.projectId);
+    revalidateTag(`project-${cancelledProjectId}`, "default");
+    revalidateTag("projects", "default");
+    revalidateTag(`analytics-project-${cancelledProjectId}`, "default");
 
     return NextResponse.json({ ok: true, status: "cancelled" });
   }
@@ -98,6 +104,9 @@ export async function PATCH(
       { _id: activationId },
       { $set: { expiresAt: newExpiry, playCount: 0 } }
     );
+
+    const renewedProjectId = String(activation.projectId);
+    revalidateTag(`analytics-project-${renewedProjectId}`, "default");
 
     return NextResponse.json({
       balance: newBalance,
